@@ -3,63 +3,98 @@ import { ExternalLink, Network } from 'lucide-react';
 import { engineeringLabProjects } from '../data/engineering-lab';
 
 type Locale = 'en' | 'es';
-type GraphNode = { id:string; x:number; y:number; label:string; stack:string; accent:string; projectId?:string; layer:string };
-type GraphEdge = { from:string; to:string; event?:boolean };
+type NodeLayer = 'FRONTEND' | 'GATEWAY' | 'SERVICE' | 'WORKER' | 'INFRASTRUCTURE';
+type RelationType = 'http' | 'grpc' | 'event' | 'data' | 'cache' | 'security' | 'runtime';
+type GraphNode = { id:string; x:number; y:number; label:string; stack:string; accent:string; projectId?:string; layer:NodeLayer };
+type GraphEdge = { id:string; source:string; target:string; type:RelationType; direction:'forward'; label:string };
 
 const nodes: GraphNode[] = [
-  {id:'portfolio',x:100,y:48,label:'Portfolio shell',stack:'React / Vite',accent:'#22d3ee',projectId:'portfolio',layer:'PORTFOLIO / DEMOS'},
-  {id:'identity-web',x:300,y:48,label:'Identity demo',stack:'Vanilla TS',accent:'#34d399',projectId:'identity-web',layer:'PORTFOLIO / DEMOS'},
-  {id:'catalog-web',x:500,y:48,label:'Catalog demo',stack:'Blazor WASM',accent:'#818cf8',projectId:'catalog-web',layer:'PORTFOLIO / DEMOS'},
-  {id:'analytics-web',x:700,y:48,label:'Analytics web',stack:'Next.js',accent:'#a78bfa',projectId:'analytics-web',layer:'PORTFOLIO / DEMOS'},
+  {id:'portfolio',x:100,y:48,label:'Portfolio shell',stack:'React / Vite',accent:'#22d3ee',projectId:'portfolio',layer:'FRONTEND'},
+  {id:'identity-web',x:300,y:48,label:'Identity demo',stack:'Vanilla TS',accent:'#34d399',projectId:'identity-web',layer:'FRONTEND'},
+  {id:'catalog-web',x:500,y:48,label:'Catalog demo',stack:'Blazor WASM',accent:'#818cf8',projectId:'catalog-web',layer:'FRONTEND'},
+  {id:'analytics-web',x:700,y:48,label:'Analytics web',stack:'Next.js',accent:'#a78bfa',projectId:'analytics-web',layer:'FRONTEND'},
   {id:'bff',x:400,y:155,label:'BFF Gateway',stack:'NestJS',accent:'#22d3ee',projectId:'bff',layer:'GATEWAY'},
-  {id:'identity',x:75,y:270,label:'Identity',stack:'Node.js / Koa',accent:'#34d399',projectId:'identity',layer:'SERVICES'},
-  {id:'catalog',x:245,y:270,label:'Catalog',stack:'.NET',accent:'#818cf8',projectId:'catalog',layer:'SERVICES'},
-  {id:'orders',x:415,y:270,label:'Orders',stack:'Java / Spring',accent:'#fb7185',projectId:'orders',layer:'SERVICES'},
-  {id:'inventory',x:585,y:270,label:'Inventory',stack:'Go',accent:'#38bdf8',projectId:'inventory',layer:'SERVICES'},
-  {id:'analytics',x:755,y:270,label:'Analytics / AI',stack:'Python / FastAPI',accent:'#a78bfa',projectId:'analytics',layer:'SERVICES'},
-  {id:'notifications',x:190,y:395,label:'Notifications',stack:'Node.js / NestJS',accent:'#f472b6',projectId:'notifications',layer:'WORKERS'},
-  {id:'backoffice',x:600,y:395,label:'Backoffice',stack:'PHP / Laravel',accent:'#f97316',projectId:'backoffice',layer:'WORKERS'},
+  {id:'identity',x:75,y:270,label:'Identity',stack:'Node.js / Koa',accent:'#34d399',projectId:'identity',layer:'SERVICE'},
+  {id:'catalog',x:245,y:270,label:'Catalog',stack:'.NET',accent:'#818cf8',projectId:'catalog',layer:'SERVICE'},
+  {id:'orders',x:415,y:270,label:'Orders',stack:'Java / Spring',accent:'#fb7185',projectId:'orders',layer:'SERVICE'},
+  {id:'inventory',x:585,y:270,label:'Inventory',stack:'Go',accent:'#38bdf8',projectId:'inventory',layer:'SERVICE'},
+  {id:'analytics',x:755,y:270,label:'Analytics / AI',stack:'Python / FastAPI',accent:'#a78bfa',projectId:'analytics',layer:'SERVICE'},
+  {id:'notifications',x:190,y:395,label:'Notifications',stack:'Node.js / NestJS',accent:'#f472b6',projectId:'notifications',layer:'WORKER'},
+  {id:'backoffice',x:600,y:395,label:'Backoffice',stack:'PHP / Laravel',accent:'#f97316',projectId:'backoffice',layer:'WORKER'},
   {id:'pg',x:70,y:525,label:'PostgreSQL',stack:'Data',accent:'#4169e1',layer:'INFRASTRUCTURE'},
   {id:'redis',x:245,y:525,label:'Redis',stack:'Cache',accent:'#dc382d',layer:'INFRASTRUCTURE'},
   {id:'rabbitmq',x:420,y:525,label:'RabbitMQ',stack:'Messaging',accent:'#ff7e00',layer:'INFRASTRUCTURE'},
   {id:'docker',x:595,y:525,label:'Docker',stack:'Runtime',accent:'#2496ed',layer:'INFRASTRUCTURE'},
   {id:'cloud',x:770,y:525,label:'LocalStack / AWS',stack:'Cloud',accent:'#ff9900',layer:'INFRASTRUCTURE'},
 ];
+
 const edges: GraphEdge[] = [
-  ...['portfolio','identity-web','catalog-web','analytics-web'].map(from=>({from,to:'bff'})),
-  ...['identity','catalog','orders','inventory','analytics','backoffice'].map(to=>({from:'bff',to})),
-  {from:'orders',to:'notifications',event:true},{from:'orders',to:'analytics',event:true},{from:'inventory',to:'orders'},
-  {from:'identity',to:'pg'},{from:'identity',to:'redis'},{from:'catalog',to:'pg'},{from:'orders',to:'pg'},{from:'orders',to:'redis'},{from:'orders',to:'rabbitmq',event:true},{from:'inventory',to:'pg'},{from:'inventory',to:'rabbitmq',event:true},{from:'notifications',to:'rabbitmq',event:true},{from:'analytics',to:'pg'},{from:'analytics',to:'redis'},{from:'backoffice',to:'pg'},{from:'backoffice',to:'redis'},
-  {from:'bff',to:'docker'},{from:'bff',to:'cloud'},
+  {id:'portfolio-bff',source:'portfolio',target:'bff',type:'http',direction:'forward',label:'HTTP'},
+  {id:'identity-web-bff',source:'identity-web',target:'bff',type:'http',direction:'forward',label:'HTTP'},
+  {id:'catalog-web-bff',source:'catalog-web',target:'bff',type:'http',direction:'forward',label:'HTTP'},
+  {id:'analytics-web-bff',source:'analytics-web',target:'bff',type:'http',direction:'forward',label:'HTTP'},
+  {id:'bff-identity',source:'bff',target:'identity',type:'http',direction:'forward',label:'HTTP'},
+  {id:'bff-catalog',source:'bff',target:'catalog',type:'http',direction:'forward',label:'HTTP'},
+  {id:'bff-orders',source:'bff',target:'orders',type:'http',direction:'forward',label:'HTTP'},
+  {id:'bff-analytics',source:'bff',target:'analytics',type:'http',direction:'forward',label:'HTTP'},
+  {id:'bff-backoffice',source:'bff',target:'backoffice',type:'http',direction:'forward',label:'HTTP'},
+  {id:'orders-inventory',source:'orders',target:'inventory',type:'grpc',direction:'forward',label:'gRPC'},
+  {id:'identity-pg',source:'identity',target:'pg',type:'data',direction:'forward',label:'identity_db'},
+  {id:'catalog-pg',source:'catalog',target:'pg',type:'data',direction:'forward',label:'catalog_db'},
+  {id:'catalog-redis',source:'catalog',target:'redis',type:'cache',direction:'forward',label:'CACHE'},
+  {id:'orders-pg',source:'orders',target:'pg',type:'data',direction:'forward',label:'orders_db'},
+  {id:'inventory-pg',source:'inventory',target:'pg',type:'data',direction:'forward',label:'inventory_db'},
+  {id:'orders-rabbitmq',source:'orders',target:'rabbitmq',type:'event',direction:'forward',label:'OUTBOX / EVENT'},
+  {id:'rabbitmq-notifications',source:'rabbitmq',target:'notifications',type:'event',direction:'forward',label:'EVENT'},
+  {id:'rabbitmq-analytics',source:'rabbitmq',target:'analytics',type:'event',direction:'forward',label:'EVENT'},
+  {id:'bff-docker',source:'bff',target:'docker',type:'runtime',direction:'forward',label:'RUNTIME'},
 ];
-const infraIds=new Set(['pg','redis','rabbitmq','docker','cloud']);
+
+// Architectural boundaries: these are complete edge lists, never traversal seeds.
+const contextFlows: Record<string, readonly string[]> = {
+  portfolio:['portfolio-bff'],
+  'identity-web':['identity-web-bff','bff-identity','identity-pg'],
+  'catalog-web':['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'],
+  'analytics-web':['analytics-web-bff','bff-analytics'],
+  bff:['portfolio-bff','identity-web-bff','catalog-web-bff','analytics-web-bff','bff-identity','bff-catalog','bff-orders','bff-analytics','bff-backoffice','bff-docker'],
+  identity:['bff-identity','identity-pg'],
+  catalog:['bff-catalog','catalog-pg','catalog-redis'],
+  orders:['bff-orders','orders-pg','orders-inventory','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
+  inventory:['orders-inventory','inventory-pg'],
+  notifications:['orders-rabbitmq','rabbitmq-notifications'],
+  analytics:['bff-analytics','rabbitmq-analytics'],
+  backoffice:['bff-backoffice'],
+};
+
+const reverseContextFlows: Record<string, readonly string[]> = {
+  pg:['identity-web-bff','bff-identity','identity-pg','catalog-web-bff','bff-catalog','catalog-pg','bff-orders','orders-pg','orders-inventory','inventory-pg'],
+  redis:['catalog-web-bff','bff-catalog','catalog-redis'],
+  rabbitmq:['bff-orders','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
+  docker:['bff-docker'],
+  cloud:[],
+};
+
 const position=(id:string)=>nodes.find(node=>node.id===id)!;
-const pathFor=(edge:GraphEdge)=>{const a=position(edge.from),b=position(edge.to);const ax=a.x+65,ay=a.y+31,bx=b.x+65,by=b.y+31;return `M ${ax} ${ay} C ${ax} ${(ay+by)/2}, ${bx} ${(ay+by)/2}, ${bx} ${by}`;};
+const projectFor=(node:GraphNode)=>engineeringLabProjects.find(project=>project.id===(node.projectId??'infra'));
+const pathFor=(edge:GraphEdge)=>{const a=position(edge.source),b=position(edge.target);const ax=a.x+65,ay=a.y+31,bx=b.x+65,by=b.y+31;return `M ${ax} ${ay} C ${ax} ${(ay+by)/2}, ${bx} ${(ay+by)/2}, ${bx} ${by}`;};
+const directEdges=(nodeId:string)=>edges.filter(edge=>edge.source===nodeId||edge.target===nodeId).map(edge=>edge.id);
 
 export function ArchitectureExplorer({locale}:{locale:Locale}) {
-  const [selectedId,setSelectedId]=useState('bff');
+  const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [hoveredId,setHoveredId]=useState<string|null>(null);
+  const focusId=selectedId??hoveredId;
   const selectedNode=nodes.find(node=>node.id===selectedId);
-  const project=engineeringLabProjects.find(item=>item.id===(selectedNode?.projectId??'infra'))??engineeringLabProjects[0];
+  const projectId=selectedNode?.projectId??(selectedNode?.layer==='INFRASTRUCTURE'?'infra':'bff');
+  const project=engineeringLabProjects.find(item=>item.id===projectId)??engineeringLabProjects[0];
   const flow=useMemo(()=>{
-    const nodeIds=new Set<string>([selectedId]);
-    const edgeIds=new Set<string>();
-    const edgeKey=(edge:GraphEdge)=>`${edge.from}-${edge.to}`;
-    if(selectedId==='infra'){
-      for(const edge of edges){if(infraIds.has(edge.to)){nodeIds.add(edge.from);nodeIds.add(edge.to);edgeIds.add(edgeKey(edge));}}
-      return {nodeIds,edgeIds};
-    }
-    const pending=[selectedId];
-    const visited=new Set<string>();
-    while(pending.length){
-      const current=pending.shift();
-      if(!current||visited.has(current))continue;
-      visited.add(current);
-      for(const edge of edges){if(edge.from===current){nodeIds.add(edge.from);nodeIds.add(edge.to);edgeIds.add(edgeKey(edge));pending.push(edge.to);}}
-    }
-    for(const edge of edges){if(edge.to===selectedId){nodeIds.add(edge.from);edgeIds.add(edgeKey(edge));}}
+    if(!focusId)return {nodeIds:new Set(nodes.map(node=>node.id)),edgeIds:new Set<string>()};
+    const selectedEdges=selectedId?(contextFlows[focusId]??reverseContextFlows[focusId]??[]):directEdges(focusId);
+    const edgeIds=new Set(selectedEdges);
+    const nodeIds=new Set<string>([focusId]);
+    for(const edge of edges)if(edgeIds.has(edge.id)){nodeIds.add(edge.source);nodeIds.add(edge.target);}
     return {nodeIds,edgeIds};
-  },[selectedId]);
-  const active=(edge:GraphEdge)=>flow.edgeIds.has(`${edge.from}-${edge.to}`);
+  },[focusId,selectedId]);
+  const clearSelection=()=>setSelectedId(null);
   const label={source:locale==='es'?'Código fuente':'Source code',demo:locale==='es'?'Demo':'Live demo',soon:locale==='es'?'Próximamente':'Coming soon'};
-  return <div className="lab-explorer graph-explorer"><div className="architecture-canvas graph-scroll"><div className="graph-stage"><div className="canvas-grid" aria-hidden="true"/>{['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}<svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=active(edge);const path=pathFor(edge);return <g key={`${edge.from}-${edge.to}`}><path d={path} className={`${edge.event?'event-edge':''} ${enabled?'active-edge':''}`}/>{enabled&&<circle r="3" className="flow-particle"><animateMotion dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>{nodes.map(node=>{const isInfra=infraIds.has(node.id);const target=isInfra?'infra':node.id;const isRelated=selectedId==='infra'?isInfra||flow.nodeIds.has(node.id):flow.nodeIds.has(node.id);return <button key={node.id} className={`graph-node ${selectedId===target?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onClick={()=>setSelectedId(target)} aria-pressed={selectedId===target}><span/><strong>{node.label}</strong><small>{node.stack}</small></button>})}<div className="graph-legend"><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In progress</span><span><i className="legend-event"/>Event flow</span></div></div></div><aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {locale==='es'?'flujo seleccionado':'selected flow'}</p><h3>{project.name}</h3><span className={`status status-${project.status}`}>{project.status}</span><p>{locale==='es'?project.purposeEs:project.purpose}</p><dl><div><dt>Stack</dt><dd>{project.stack}</dd></div><div><dt>{locale==='es'?'Patrón / rol':'Pattern / role'}</dt><dd>{project.architecture}</dd></div></dl><div className="detail-actions">{project.sourceUrl?<a href={project.sourceUrl} target="_blank" rel="noreferrer">{label.source}<ExternalLink size={13}/></a>:<span className="disabled">{label.source} · {label.soon}</span>}{project.demoUrl?<a href={project.demoUrl} target="_blank" rel="noreferrer">{label.demo}<ExternalLink size={13}/></a>:<span className="disabled">{label.demo} · {label.soon}</span>}</div><small>{locale==='es'?'Selecciona un nodo para recorrer su flujo completo hasta servicios, procesos e infraestructura.':'Select a node to trace its complete flow through services, processes, and infrastructure.'}</small></aside></div>;
+  return <div className="lab-explorer graph-explorer"><div className="architecture-canvas graph-scroll" onClick={clearSelection}><div className="graph-stage"><div className="canvas-grid" aria-hidden="true"/>{['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}<svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const path=pathFor(edge);return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&<circle r="3" className={`flow-particle relation-${edge.type}`}><animateMotion dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>{nodes.map(node=>{const isRelated=flow.nodeIds.has(node.id);const status=projectFor(node)?.status??'available';return <button key={node.id} className={`graph-node ${selectedId===node.id?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onMouseEnter={()=>setHoveredId(node.id)} onMouseLeave={()=>setHoveredId(null)} onFocus={()=>setHoveredId(node.id)} onBlur={()=>setHoveredId(null)} onClick={event=>{event.stopPropagation();setSelectedId(current=>current===node.id?null:node.id);}} aria-pressed={selectedId===node.id}><span className={`graph-status status-${status}`}/><strong>{node.label}</strong><small>{node.stack}</small></button>})}<button className="graph-reset" type="button" onClick={event=>{event.stopPropagation();setSelectedId(null);}} disabled={!selectedId}>{locale==='es'?'Restablecer':'Reset'}</button><div className="graph-legend"><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In progress</span><span><i className="legend-http"/>HTTP / gRPC</span><span><i className="legend-event"/>Event</span></div></div></div><aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {locale==='es'?'flujo seleccionado':'selected flow'}</p><h3>{project.name}</h3><span className={`status status-${project.status}`}>{project.status}</span><p>{locale==='es'?project.purposeEs:project.purpose}</p><dl><div><dt>Stack</dt><dd>{project.stack}</dd></div><div><dt>{locale==='es'?'Patrón / rol':'Pattern / role'}</dt><dd>{project.architecture}</dd></div></dl><div className="detail-actions">{project.sourceUrl?<a href={project.sourceUrl} target="_blank" rel="noreferrer">{label.source}<ExternalLink size={13}/></a>:<span className="disabled">{label.source} · {label.soon}</span>}{project.demoUrl?<a href={project.demoUrl} target="_blank" rel="noreferrer">{label.demo}<ExternalLink size={13}/></a>:<span className="disabled">{label.demo} · {label.soon}</span>}</div><small>{locale==='es'?'Selecciona un nodo para explorar únicamente su contexto arquitectónico.':'Select a node to explore only its architectural context.'}</small></aside></div>;
 }

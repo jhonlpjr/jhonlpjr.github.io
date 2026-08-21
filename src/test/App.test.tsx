@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import App, { ProjectCard } from './App';
+import App, { ProjectCard } from '../app/App';
 import { engineeringLabProjects } from '../data/engineering-lab';
 
 describe('portfolio', () => {
@@ -52,11 +52,48 @@ describe('portfolio', () => {
     expect(document.querySelectorAll('.graph-node.dimmed').length).toBeGreaterThan(0);
   });
 
-  it('highlights the complete downstream flow from a frontend demo', () => {
+  it('highlights only the declared downstream flow from a frontend demo', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Portfolio shell/i }));
-    const activeEdges = document.querySelectorAll('.active-edge');
-    expect(activeEdges.length).toBeGreaterThan(10);
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(activeEdges.length);
+    fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+  });
+
+  it('keeps service event context within the flow originated by Orders', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Orders Java/i }));
+    expect(activeEdgeIds()).toEqual(['bff-orders','orders-inventory','orders-pg','orders-rabbitmq','rabbitmq-analytics','rabbitmq-notifications']);
+  });
+
+  it('reconstructs infrastructure branches without crossing shared infrastructure', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Redis Cache/i }));
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-redis','catalog-web-bff']);
+
+    fireEvent.click(screen.getByRole('button', { name: /PostgreSQL Data/i }));
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-identity','bff-orders','catalog-pg','catalog-web-bff','identity-pg','identity-web-bff','inventory-pg','orders-inventory','orders-pg']);
+    expect(activeEdgeIds()).not.toContain('catalog-redis');
+    expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
+  });
+
+  it('uses direct edges for hover and preserves a pinned selection on mouse leave', () => {
+    render(<App />);
+    const catalog = screen.getByRole('button', { name: /^Catalog \.NET/i });
+    fireEvent.mouseEnter(catalog);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis']);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
+    fireEvent.click(catalog);
+    fireEvent.mouseLeave(catalog);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis']);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(activeEdgeIds()).toEqual([]);
   });
 });
+
+function activeEdgeIds() {
+  return Array.from(document.querySelectorAll('g:has(> .active-edge)'))
+    .map(edge => edge.getAttribute('data-edge-id'))
+    .filter((id): id is string => Boolean(id))
+    .sort();
+}
