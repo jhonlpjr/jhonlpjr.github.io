@@ -31,15 +31,18 @@ describe('portfolio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ES' }));
     expect(screen.getByRole('heading', { level: 1, name: /Ingeniero Backend Senior/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Experiencia' })).toHaveAttribute('href', '#experience');
-    expect(screen.getByText('Dirección estratégica global de tecnología y liderazgo de ingeniería para proyectos multisectoriales complejos.')).toBeInTheDocument();
+    expect(screen.getByText(/Dirección estratégica global de tecnología y liderazgo de ingeniería para productos multisectoriales complejos/i)).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'es');
     expect(localStorage.getItem('portfolio-locale')).toBe('es');
   });
 
   it('updates the architecture detail when a service node is selected', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /identity-service/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Identity Node.js/i }));
     expect(screen.getAllByText('Identity and access boundary for the lab.').length).toBeGreaterThan(1);
     expect(screen.getAllByText('Node.js · TypeScript · Koa').length).toBeGreaterThan(1);
+    expect(document.querySelectorAll('.active-edge').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.flow-particle').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('.graph-node.dimmed').length).toBeGreaterThan(0);
   });
 });
