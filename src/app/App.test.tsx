@@ -51,4 +51,12 @@ describe('portfolio', () => {
     expect(document.querySelectorAll('.flow-particle').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.graph-node.dimmed').length).toBeGreaterThan(0);
   });
+
+  it('highlights the complete downstream flow from a frontend demo', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Portfolio shell/i }));
+    const activeEdges = document.querySelectorAll('.active-edge');
+    expect(activeEdges.length).toBeGreaterThan(10);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(activeEdges.length);
+  });
 });
