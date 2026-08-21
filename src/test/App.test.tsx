@@ -71,7 +71,7 @@ describe('portfolio', () => {
     expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-redis','catalog-web-bff']);
 
     fireEvent.click(screen.getByRole('button', { name: /PostgreSQL Data/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-identity','bff-orders','catalog-pg','catalog-web-bff','identity-pg','identity-web-bff','inventory-pg','orders-inventory','orders-pg']);
+    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-web-bff','bff-analytics','bff-catalog','bff-identity','bff-orders','catalog-pg','catalog-web-bff','identity-pg','identity-web-bff','inventory-pg','orders-inventory','orders-pg']);
     expect(activeEdgeIds()).not.toContain('catalog-redis');
     expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
   });
@@ -88,6 +88,37 @@ describe('portfolio', () => {
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(activeEdgeIds()).toEqual([]);
+  });
+
+  it('keeps the Analytics Web interactive flow separate from RabbitMQ', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Analytics web/i }));
+    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-s3','analytics-web-bff','bff-analytics','s3-localstack']);
+    expect(activeEdgeIds()).not.toContain('rabbitmq-analytics');
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+  });
+
+  it('shows notification delivery capabilities without expanding into Analytics', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Notifications Node.js/i }));
+    expect(activeEdgeIds()).toEqual(['notifications-dynamodb','notifications-ses','rabbitmq-notifications']);
+    expect(activeEdgeIds()).not.toContain('rabbitmq-analytics');
+  });
+
+  it('shows only concrete LocalStack capabilities', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /LocalStack AWS-compatible/i }));
+    expect(activeEdgeIds()).toEqual(['analytics-s3','dynamodb-localstack','notifications-dynamodb','notifications-ses','s3-localstack','ses-localstack']);
+    expect(activeEdgeIds()).not.toContain('rabbitmq-analytics');
+  });
+
+  it('treats Docker as runtime and never animates its relations', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Docker Runtime/i }));
+    expect(activeEdgeIds()).toHaveLength(11);
+    expect(activeEdgeIds().every(id => id.startsWith('docker-'))).toBe(true);
+    expect(activeEdgeIds()).not.toContain('docker-portfolio');
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
   });
 });
 

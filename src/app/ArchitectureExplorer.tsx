@@ -4,7 +4,7 @@ import { engineeringLabProjects } from '../data/engineering-lab';
 
 type Locale = 'en' | 'es';
 type NodeLayer = 'FRONTEND' | 'GATEWAY' | 'SERVICE' | 'WORKER' | 'INFRASTRUCTURE';
-type RelationType = 'http' | 'grpc' | 'event' | 'data' | 'cache' | 'security' | 'runtime';
+type RelationType = 'http' | 'graphql' | 'grpc' | 'event' | 'data' | 'cache' | 'vector' | 'object' | 'nosql' | 'provider' | 'security' | 'runtime' | 'navigation';
 type GraphNode = { id:string; x:number; y:number; label:string; stack:string; accent:string; projectId?:string; layer:NodeLayer };
 type GraphEdge = { id:string; source:string; target:string; type:RelationType; direction:'forward'; label:string };
 
@@ -13,19 +13,22 @@ const nodes: GraphNode[] = [
   {id:'identity-web',x:300,y:48,label:'Identity demo',stack:'Vanilla TS',accent:'#34d399',projectId:'identity-web',layer:'FRONTEND'},
   {id:'catalog-web',x:500,y:48,label:'Catalog demo',stack:'Blazor WASM',accent:'#818cf8',projectId:'catalog-web',layer:'FRONTEND'},
   {id:'analytics-web',x:700,y:48,label:'Analytics web',stack:'Next.js',accent:'#a78bfa',projectId:'analytics-web',layer:'FRONTEND'},
-  {id:'bff',x:400,y:155,label:'BFF Gateway',stack:'NestJS',accent:'#22d3ee',projectId:'bff',layer:'GATEWAY'},
+  {id:'bff',x:400,y:155,label:'BFF Gateway',stack:'NestJS · REST + GraphQL',accent:'#22d3ee',projectId:'bff',layer:'GATEWAY'},
   {id:'identity',x:75,y:270,label:'Identity',stack:'Node.js / Koa',accent:'#34d399',projectId:'identity',layer:'SERVICE'},
   {id:'catalog',x:245,y:270,label:'Catalog',stack:'.NET',accent:'#818cf8',projectId:'catalog',layer:'SERVICE'},
   {id:'orders',x:415,y:270,label:'Orders',stack:'Java / Spring',accent:'#fb7185',projectId:'orders',layer:'SERVICE'},
   {id:'inventory',x:585,y:270,label:'Inventory',stack:'Go',accent:'#38bdf8',projectId:'inventory',layer:'SERVICE'},
   {id:'analytics',x:755,y:270,label:'Analytics / AI',stack:'Python / FastAPI',accent:'#a78bfa',projectId:'analytics',layer:'SERVICE'},
-  {id:'notifications',x:190,y:395,label:'Notifications',stack:'Node.js / NestJS',accent:'#f472b6',projectId:'notifications',layer:'WORKER'},
-  {id:'backoffice',x:600,y:395,label:'Backoffice',stack:'PHP / Laravel',accent:'#f97316',projectId:'backoffice',layer:'WORKER'},
+  {id:'notifications',x:60,y:395,label:'Notifications',stack:'Node.js / NestJS',accent:'#f472b6',projectId:'notifications',layer:'WORKER'},
+  {id:'dynamodb',x:230,y:395,label:'DynamoDB',stack:'NoSQL / LocalStack',accent:'#7894b8',projectId:'infra',layer:'WORKER'},
+  {id:'ses',x:400,y:395,label:'SES',stack:'Provider / LocalStack',accent:'#d8a44a',projectId:'infra',layer:'WORKER'},
+  {id:'s3',x:570,y:395,label:'S3 Object Storage',stack:'LocalStack',accent:'#6f9b74',projectId:'infra',layer:'WORKER'},
+  {id:'backoffice',x:740,y:395,label:'Backoffice',stack:'PHP / Laravel',accent:'#f97316',projectId:'backoffice',layer:'WORKER'},
   {id:'pg',x:70,y:525,label:'PostgreSQL',stack:'Data',accent:'#4169e1',layer:'INFRASTRUCTURE'},
   {id:'redis',x:245,y:525,label:'Redis',stack:'Cache',accent:'#dc382d',layer:'INFRASTRUCTURE'},
   {id:'rabbitmq',x:420,y:525,label:'RabbitMQ',stack:'Messaging',accent:'#ff7e00',layer:'INFRASTRUCTURE'},
   {id:'docker',x:595,y:525,label:'Docker',stack:'Runtime',accent:'#2496ed',layer:'INFRASTRUCTURE'},
-  {id:'cloud',x:770,y:525,label:'LocalStack / AWS',stack:'Cloud',accent:'#ff9900',layer:'INFRASTRUCTURE'},
+  {id:'localstack',x:770,y:525,label:'LocalStack',stack:'AWS-compatible',accent:'#ff9900',layer:'INFRASTRUCTURE'},
 ];
 
 const edges: GraphEdge[] = [
@@ -44,10 +47,17 @@ const edges: GraphEdge[] = [
   {id:'catalog-redis',source:'catalog',target:'redis',type:'cache',direction:'forward',label:'CACHE'},
   {id:'orders-pg',source:'orders',target:'pg',type:'data',direction:'forward',label:'orders_db'},
   {id:'inventory-pg',source:'inventory',target:'pg',type:'data',direction:'forward',label:'inventory_db'},
+  {id:'analytics-pg',source:'analytics',target:'pg',type:'vector',direction:'forward',label:'analytics_db · pgvector'},
+  {id:'analytics-s3',source:'analytics',target:'s3',type:'object',direction:'forward',label:'S3'},
   {id:'orders-rabbitmq',source:'orders',target:'rabbitmq',type:'event',direction:'forward',label:'OUTBOX / EVENT'},
   {id:'rabbitmq-notifications',source:'rabbitmq',target:'notifications',type:'event',direction:'forward',label:'EVENT'},
   {id:'rabbitmq-analytics',source:'rabbitmq',target:'analytics',type:'event',direction:'forward',label:'EVENT'},
-  {id:'bff-docker',source:'bff',target:'docker',type:'runtime',direction:'forward',label:'RUNTIME'},
+  {id:'notifications-dynamodb',source:'notifications',target:'dynamodb',type:'nosql',direction:'forward',label:'DynamoDB'},
+  {id:'notifications-ses',source:'notifications',target:'ses',type:'provider',direction:'forward',label:'SES'},
+  {id:'s3-localstack',source:'s3',target:'localstack',type:'runtime',direction:'forward',label:'RUNTIME'},
+  {id:'dynamodb-localstack',source:'dynamodb',target:'localstack',type:'runtime',direction:'forward',label:'RUNTIME'},
+  {id:'ses-localstack',source:'ses',target:'localstack',type:'runtime',direction:'forward',label:'RUNTIME'},
+  ...['bff','identity','catalog','orders','inventory','notifications','analytics','pg','redis','rabbitmq','localstack'].map(target=>({id:`docker-${target}`,source:'docker',target,type:'runtime' as const,direction:'forward' as const,label:'RUNTIME'})),
 ];
 
 // Architectural boundaries: these are complete edge lists, never traversal seeds.
@@ -55,29 +65,32 @@ const contextFlows: Record<string, readonly string[]> = {
   portfolio:['portfolio-bff'],
   'identity-web':['identity-web-bff','bff-identity','identity-pg'],
   'catalog-web':['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'],
-  'analytics-web':['analytics-web-bff','bff-analytics'],
-  bff:['portfolio-bff','identity-web-bff','catalog-web-bff','analytics-web-bff','bff-identity','bff-catalog','bff-orders','bff-analytics','bff-backoffice','bff-docker'],
+  'analytics-web':['analytics-web-bff','bff-analytics','analytics-pg','analytics-s3','s3-localstack'],
+  bff:['portfolio-bff','identity-web-bff','catalog-web-bff','analytics-web-bff','bff-identity','bff-catalog','bff-orders','bff-analytics','bff-backoffice'],
   identity:['bff-identity','identity-pg'],
   catalog:['bff-catalog','catalog-pg','catalog-redis'],
   orders:['bff-orders','orders-pg','orders-inventory','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
   inventory:['orders-inventory','inventory-pg'],
-  notifications:['orders-rabbitmq','rabbitmq-notifications'],
-  analytics:['bff-analytics','rabbitmq-analytics'],
+  notifications:['rabbitmq-notifications','notifications-dynamodb','notifications-ses'],
+  analytics:['bff-analytics','rabbitmq-analytics','analytics-pg','analytics-s3','s3-localstack'],
   backoffice:['bff-backoffice'],
 };
 
 const reverseContextFlows: Record<string, readonly string[]> = {
-  pg:['identity-web-bff','bff-identity','identity-pg','catalog-web-bff','bff-catalog','catalog-pg','bff-orders','orders-pg','orders-inventory','inventory-pg'],
+  pg:['identity-web-bff','bff-identity','identity-pg','catalog-web-bff','bff-catalog','catalog-pg','bff-orders','orders-pg','orders-inventory','inventory-pg','analytics-web-bff','bff-analytics','analytics-pg'],
   redis:['catalog-web-bff','bff-catalog','catalog-redis'],
   rabbitmq:['bff-orders','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
-  docker:['bff-docker'],
-  cloud:[],
+  docker:['docker-bff','docker-identity','docker-catalog','docker-orders','docker-inventory','docker-notifications','docker-analytics','docker-pg','docker-redis','docker-rabbitmq','docker-localstack'],
+  localstack:['analytics-s3','s3-localstack','notifications-dynamodb','dynamodb-localstack','notifications-ses','ses-localstack'],
+  dynamodb:['rabbitmq-notifications','notifications-dynamodb','dynamodb-localstack'],
+  ses:['rabbitmq-notifications','notifications-ses','ses-localstack'],
+  s3:['analytics-s3','s3-localstack'],
 };
 
 const position=(id:string)=>nodes.find(node=>node.id===id)!;
 const projectFor=(node:GraphNode)=>engineeringLabProjects.find(project=>project.id===(node.projectId??'infra'));
 const pathFor=(edge:GraphEdge)=>{const a=position(edge.source),b=position(edge.target);const ax=a.x+65,ay=a.y+31,bx=b.x+65,by=b.y+31;return `M ${ax} ${ay} C ${ax} ${(ay+by)/2}, ${bx} ${(ay+by)/2}, ${bx} ${by}`;};
-const directEdges=(nodeId:string)=>edges.filter(edge=>edge.source===nodeId||edge.target===nodeId).map(edge=>edge.id);
+const directEdges=(nodeId:string)=>edges.filter(edge=>(edge.source===nodeId||edge.target===nodeId)&&(nodeId==='docker'||(edge.type!=='runtime'&&edge.type!=='navigation'))).map(edge=>edge.id);
 
 export function ArchitectureExplorer({locale}:{locale:Locale}) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -96,5 +109,5 @@ export function ArchitectureExplorer({locale}:{locale:Locale}) {
   },[focusId,selectedId]);
   const clearSelection=()=>setSelectedId(null);
   const label={source:locale==='es'?'Código fuente':'Source code',demo:locale==='es'?'Demo':'Live demo',soon:locale==='es'?'Próximamente':'Coming soon'};
-  return <div className="lab-explorer graph-explorer"><div className="architecture-canvas graph-scroll" onClick={clearSelection}><div className="graph-stage"><div className="canvas-grid" aria-hidden="true"/>{['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}<svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const path=pathFor(edge);return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&<circle r="3" className={`flow-particle relation-${edge.type}`}><animateMotion dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>{nodes.map(node=>{const isRelated=flow.nodeIds.has(node.id);const status=projectFor(node)?.status??'available';return <button key={node.id} className={`graph-node ${selectedId===node.id?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onMouseEnter={()=>setHoveredId(node.id)} onMouseLeave={()=>setHoveredId(null)} onFocus={()=>setHoveredId(node.id)} onBlur={()=>setHoveredId(null)} onClick={event=>{event.stopPropagation();setSelectedId(current=>current===node.id?null:node.id);}} aria-pressed={selectedId===node.id}><span className={`graph-status status-${status}`}/><strong>{node.label}</strong><small>{node.stack}</small></button>})}<button className="graph-reset" type="button" onClick={event=>{event.stopPropagation();setSelectedId(null);}} disabled={!selectedId}>{locale==='es'?'Restablecer':'Reset'}</button><div className="graph-legend"><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In progress</span><span><i className="legend-http"/>HTTP / gRPC</span><span><i className="legend-event"/>Event</span></div></div></div><aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {locale==='es'?'flujo seleccionado':'selected flow'}</p><h3>{project.name}</h3><span className={`status status-${project.status}`}>{project.status}</span><p>{locale==='es'?project.purposeEs:project.purpose}</p><dl><div><dt>Stack</dt><dd>{project.stack}</dd></div><div><dt>{locale==='es'?'Patrón / rol':'Pattern / role'}</dt><dd>{project.architecture}</dd></div></dl><div className="detail-actions">{project.sourceUrl?<a href={project.sourceUrl} target="_blank" rel="noreferrer">{label.source}<ExternalLink size={13}/></a>:<span className="disabled">{label.source} · {label.soon}</span>}{project.demoUrl?<a href={project.demoUrl} target="_blank" rel="noreferrer">{label.demo}<ExternalLink size={13}/></a>:<span className="disabled">{label.demo} · {label.soon}</span>}</div><small>{locale==='es'?'Selecciona un nodo para explorar únicamente su contexto arquitectónico.':'Select a node to explore only its architectural context.'}</small></aside></div>;
+  return <div className="lab-explorer graph-explorer"><div className="architecture-canvas graph-scroll" onClick={clearSelection}><div className="graph-stage"><div className="canvas-grid" aria-hidden="true"/>{['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}<svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const businessFlow=edge.type!=='runtime'&&edge.type!=='navigation';const path=pathFor(edge);return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&edge.type!=='runtime'&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&businessFlow&&<circle r="3" className={`flow-particle relation-${edge.type}`}><animateMotion dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>{nodes.map(node=>{const isRelated=flow.nodeIds.has(node.id);const status=projectFor(node)?.status??'available';return <button key={node.id} className={`graph-node ${selectedId===node.id?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onMouseEnter={()=>setHoveredId(node.id)} onMouseLeave={()=>setHoveredId(null)} onFocus={()=>setHoveredId(node.id)} onBlur={()=>setHoveredId(null)} onClick={event=>{event.stopPropagation();setSelectedId(current=>current===node.id?null:node.id);}} aria-pressed={selectedId===node.id}><span className={`graph-status status-${status}`}/><strong>{node.label}</strong><small>{node.stack}</small></button>})}<button className="graph-reset" type="button" onClick={event=>{event.stopPropagation();setSelectedId(null);}} disabled={!selectedId}>{locale==='es'?'Restablecer':'Reset'}</button><div className="graph-legend"><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In progress</span><span><i className="legend-http"/>HTTP / GraphQL / gRPC</span><span><i className="legend-event"/>Event</span></div></div></div><aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {locale==='es'?'flujo seleccionado':'selected flow'}</p><h3>{project.name}</h3><span className={`status status-${project.status}`}>{project.status}</span><p>{locale==='es'?project.purposeEs:project.purpose}</p><dl><div><dt>Stack</dt><dd>{project.stack}</dd></div><div><dt>{locale==='es'?'Patrón / rol':'Pattern / role'}</dt><dd>{project.architecture}</dd></div></dl><div className="detail-actions">{project.sourceUrl?<a href={project.sourceUrl} target="_blank" rel="noreferrer">{label.source}<ExternalLink size={13}/></a>:<span className="disabled">{label.source} · {label.soon}</span>}{project.demoUrl?<a href={project.demoUrl} target="_blank" rel="noreferrer">{label.demo}<ExternalLink size={13}/></a>:<span className="disabled">{label.demo} · {label.soon}</span>}</div><small>{locale==='es'?'Selecciona un nodo para explorar únicamente su contexto arquitectónico.':'Select a node to explore only its architectural context.'}</small></aside></div>;
 }
