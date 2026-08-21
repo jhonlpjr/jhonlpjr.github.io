@@ -45,8 +45,8 @@ describe('portfolio', () => {
   it('updates the architecture detail when a service node is selected', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Identity Node.js/i }));
-    expect(screen.getAllByText('Identity and access boundary for the lab.').length).toBeGreaterThan(1);
-    expect(screen.getAllByText('Node.js · TypeScript · Koa').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Identity and access boundary backed by its own PostgreSQL database.').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Node.js · TypeScript · Koa · PostgreSQL').length).toBeGreaterThan(1);
     expect(document.querySelectorAll('.active-edge').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.flow-particle').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.graph-node.dimmed').length).toBeGreaterThan(0);
@@ -119,6 +119,14 @@ describe('portfolio', () => {
     expect(activeEdgeIds().every(id => id.startsWith('docker-'))).toBe(true);
     expect(activeEdgeIds()).not.toContain('docker-portfolio');
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
+  });
+
+  it('keeps catalog cards synchronized with the architecture model', () => {
+    render(<App />);
+    expect(screen.getAllByText(/NestJS · REST · GraphQL/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PostgreSQL \+ pgvector · Redis · RabbitMQ · LocalStack/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/RabbitMQ · DynamoDB · SES/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/PostgreSQL \+ pgvector · S3 · RabbitMQ/i).length).toBeGreaterThan(0);
   });
 });
 
