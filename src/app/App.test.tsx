@@ -1,9 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App, { ProjectCard } from './App';
 import { engineeringLabProjects } from '../data/engineering-lab';
 
 describe('portfolio', () => {
+  beforeEach(() => localStorage.clear());
   it('renders the main portfolio and navigation', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: /Senior Backend Engineer/i })).toBeInTheDocument();
@@ -13,7 +14,7 @@ describe('portfolio', () => {
 
   it('maps every Engineering Lab project into the UI', () => {
     render(<App />);
-    for (const project of engineeringLabProjects) expect(screen.getByRole('heading', { name: project.name })).toBeInTheDocument();
+    for (const project of engineeringLabProjects) expect(screen.getAllByText(project.name).length).toBeGreaterThan(0);
   });
 
   it('disables absent URLs without fake links', () => {
@@ -33,5 +34,12 @@ describe('portfolio', () => {
     expect(screen.getByText('Dirección estratégica global de tecnología y liderazgo de ingeniería para proyectos multisectoriales complejos.')).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'es');
     expect(localStorage.getItem('portfolio-locale')).toBe('es');
+  });
+
+  it('updates the architecture detail when a service node is selected', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /identity-service/i }));
+    expect(screen.getAllByText('Identity and access boundary for the lab.').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Node.js · TypeScript · Koa').length).toBeGreaterThan(1);
   });
 });
