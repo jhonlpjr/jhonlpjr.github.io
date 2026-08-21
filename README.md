@@ -1,246 +1,94 @@
-# 🚀 Portafolio de Senior Software Engineer
+# jhonlpjr.github.io
 
-Un portafolio web moderno y responsivo diseñado para mostrar las habilidades, experiencia y proyectos de un desarrollador senior.
+Public portfolio and navigation shell for the polyglot **Engineering Lab**. It presents senior backend engineering, software architecture, technical leadership, distributed systems, cloud, and engineering practices without requiring a server at runtime.
 
-## ✨ Características
+The public content is available in English and Spanish. The accessible `EN | ES` selector updates the document language and remembers the visitor's preference in local storage. Professional roles and capabilities are based on the verified 2026 CV rather than placeholder content.
 
-- **Diseño Moderno**: Interfaz limpia y profesional con gradientes y efectos visuales atractivos
-- **Totalmente Responsivo**: Optimizado para desktop, tablet y dispositivos móviles
-- **Animaciones Suaves**: Efectos de scroll, hover y transiciones fluidas
-- **Navegación Inteligente**: Navegación activa basada en scroll y menú hamburguesa móvil
-- **Optimizado para Rendimiento**: Código limpio, CSS optimizado y JavaScript eficiente
-- **Accesible**: Estructura semántica y buenas prácticas de accesibilidad
-- **SEO Friendly**: Meta tags y estructura optimizada para motores de búsqueda
+## Stack and deployment model
 
-## 🏗️ Secciones Incluidas
+React + strict TypeScript + Vite is intentional: this portfolio is a static GitHub Pages site and does not need SSR, API routes, or other server features. Vite emits `dist/index.html` and hashed assets that GitHub Pages serves directly from `https://jhonlpjr.github.io/`.
 
-### 1. **Hero Section**
-- Presentación personal con efecto de escritura automática
-- Imagen de perfil con efectos hover
-- Botones de call-to-action
-- Indicador de scroll animado
-
-### 2. **Sobre Mí**
-- Descripción profesional personalizable
-- Estadísticas animadas (años de experiencia, proyectos, tecnologías)
-- Párrafos informativos sobre trayectoria y especialización
-
-### 3. **Experiencia Profesional**
-- Timeline interactivo con historial laboral
-- Detalles de cada posición con logros destacados
-- Diseño visual atractivo con indicadores temporales
-
-### 4. **Tecnologías & Habilidades**
-- Grid de tecnologías organizadas por categorías:
-  - Frontend (React, JavaScript, TypeScript, Vue.js, HTML5, CSS3)
-  - Backend (Node.js, Python, Java, Ruby, Express.js, Spring Boot)
-  - Bases de Datos (PostgreSQL, MySQL, MongoDB, Redis, InfluxDB, Elasticsearch)
-  - Cloud & DevOps (AWS, Docker, Kubernetes, Git, Jenkins, CI/CD)
-- Efectos hover y animaciones en cada tecnología
-
-### 5. **Proyectos Destacados**
-- Grid de tarjetas de proyectos con imágenes
-- Links directos a repositorios de GitHub
-- Tags de tecnologías utilizadas
-- Overlays con botones de acción al hacer hover
-
-### 6. **Demos Interactivas**
-- Previews embebidos de proyectos en vivo
-- Enlaces a demos y código fuente
-- Descripciones detalladas de cada demo
-
-### 7. **Contacto**
-- Formulario de contacto funcional con validación
-- Enlaces a redes sociales y métodos de contacto
-- Diseño elegante con efectos de cristal (glassmorphism)
-
-## 🛠️ Tecnologías Utilizadas
-
-- **HTML5**: Estructura semántica y accesible
-- **CSS3**: Diseño moderno con variables CSS, Grid, Flexbox y animaciones
-- **JavaScript Vanilla**: Interactividad sin dependencias externas
-- **Font Awesome**: Iconografía profesional
-- **Google Fonts (Inter)**: Tipografía moderna y legible
-
-## 📁 Estructura del Proyecto
-
-```
-portafolio/
-├── index.html          # Estructura principal HTML
-├── style.css           # Estilos CSS completos
-├── script.js           # JavaScript para interactividad
-└── README.md           # Documentación del proyecto
+```text
+React + TypeScript + Vite → static dist/ → GitHub Pages
 ```
 
-## 🚀 Instalación y Uso
+The special `jhonlpjr.github.io` repository is hosted at the domain root, so `vite.config.ts` uses `base: '/'`.
 
-### Opción 1: Descarga Directa
-1. Descarga todos los archivos del proyecto
-2. Abre `index.html` en tu navegador web
-3. ¡Listo! El portafolio estará funcionando
+## Project organization
 
-### Opción 2: Servidor Local
+```text
+src/
+├── app/        application composition and focused UI
+├── config/     public environment configuration and URL builders
+├── data/       navigation, experience, technologies, and Lab catalog
+├── styles/     design tokens, Tailwind entry point, and responsive styles
+├── test/       test setup
+└── types/      useful portfolio domain types
+```
+
+Content lives in `src/data`; UI does not duplicate project cards or status behavior. Keep content feature-local until it is genuinely shared.
+
+## Engineering Lab shell strategy
+
+The portfolio links to, but does not bundle, the independent `identity-demo-web`, `catalog-demo-web`, and `analytics-web` frontends. Each owns its build and deployment. This is navigation/routing integration—not Module Federation.
+
+```text
+Portfolio / demo UIs → engineering-lab-bff → domain services
+Orders → Outbox → RabbitMQ → Notifications / Analytics
+Infrastructure: PostgreSQL, Redis, RabbitMQ, Docker, LocalStack/AWS
+```
+
+Project status (`planned`, `in-progress`, `available`, or `live`) and optional source, docs, demo, and architecture URLs are configured in `src/data/engineering-lab.ts`. Missing URLs render as disabled “Coming soon” text, never fake links.
+
+## Environment variables
+
+Copy `.env.example` to `.env.local` for local overrides:
+
+```dotenv
+VITE_BFF_BASE_URL=
+VITE_IDENTITY_DEMO_URL=
+VITE_CATALOG_DEMO_URL=
+VITE_ANALYTICS_WEB_URL=
+VITE_GITHUB_URL=https://github.com/jhonlpjr
+VITE_LINKEDIN_URL=https://www.linkedin.com/in/jonathan-reyna-rossel-889195168
+```
+
+Every `VITE_` value is compiled into public client code. Never put secrets in these variables. `.env` and local variants are ignored.
+
+## Local development and quality checks
+
+Requires Node.js 22 (the version used by CI).
+
 ```bash
-# Si tienes Python instalado
-python -m http.server 8000
-
-# Si tienes Node.js instalado
-npx http-server
-
-# Si tienes PHP instalado
-php -S localhost:8000
+npm ci
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+npm run build
 ```
 
-Luego abre tu navegador en `http://localhost:8000`
+Tests cover the main render/navigation, Engineering Lab data mapping, project status actions, and disabled missing URLs. The UI uses semantic sections, keyboard-visible focus, a skip link, responsive layouts, accessible link/button semantics, and `prefers-reduced-motion` fallbacks.
 
-## ⚙️ Personalización
+## Updating content
 
-### 1. Información Personal
-Edita el archivo `index.html` y reemplaza:
-- `"Tu Nombre"` con tu nombre real
-- `"tu.email@ejemplo.com"` con tu email
-- URLs de redes sociales con tus perfiles reales
-- La imagen de perfil (`hero-avatar img src`)
+- Add verified career entries to `src/data/experience.ts`; do not publish placeholder companies, metrics, or achievements.
+- Update capabilities in `src/data/technologies.ts`.
+- Update Lab projects, status, and links in `src/data/engineering-lab.ts`.
+- Configure deployed demos through environment variables rather than component literals.
+- Lab repositories use the `jhonlpjr-labs` organization URL builder in `src/config/environment.ts`.
 
-### 2. Experiencia Profesional
-En la sección `#experience`, actualiza:
-- Fechas de empleo
-- Nombres de empresas
-- Descripciones de roles
-- Lista de logros y responsabilidades
+## GitHub Pages deployment
 
-### 3. Proyectos
-En la sección `#projects`, modifica:
-- URLs de repositorios de GitHub
-- Imágenes de proyectos
-- Descripciones de proyectos
-- Tecnologías utilizadas
+`.github/workflows/deploy-pages.yml` runs on pushes to `main` and can also be dispatched manually. It installs with `npm ci`, runs lint/typecheck/tests/build, uploads `dist`, and deploys using the official Pages actions with minimum required permissions.
 
-### 4. Tecnologías
-En la sección `#technologies`, agrega o quita:
-- Tecnologías que dominas
-- Iconos correspondientes (Font Awesome)
-- Organizacion por categorías
+In repository settings, choose **GitHub Actions** as the Pages source. No `gh-pages` dependency or runtime Node server is required.
 
-### 5. Demos
-En la sección `#demos`, reemplaza:
-- URLs de CodePen o demos en vivo
-- Enlaces a repositorios
-- Descripciones de las demos
+## Troubleshooting
 
-### 6. Colores y Estilos
-En el archivo `style.css`, modifica las variables CSS en `:root`:
-```css
-:root {
-    --primary-color: #4F46E5;    /* Color principal */
-    --secondary-color: #7C3AED;  /* Color secundario */
-    --accent-color: #06B6D4;     /* Color de acento */
-    /* ... más variables */
-}
-```
+- Blank page or missing assets: confirm the repository is the special root Pages repository and `base` remains `/`.
+- A demo says “Coming soon”: configure its `VITE_*_URL` in the build environment.
+- `npm ci` fails: use the committed `package-lock.json` and Node.js 22.
+- A refreshed path returns 404: this site intentionally uses anchor navigation and has no client-side routes.
 
-## 🎨 Características de Diseño
-
-### Paleta de Colores
-- **Primario**: Azul Índigo (#4F46E5)
-- **Secundario**: Púrpura (#7C3AED)
-- **Acento**: Cian (#06B6D4)
-- **Texto**: Grises profesionales
-- **Gradientes**: Combinaciones armoniosas
-
-### Tipografía
-- **Fuente Principal**: Inter (Google Fonts)
-- **Pesos**: 300, 400, 500, 600, 700
-- **Jerarquía clara** con tamaños responsivos
-
-### Animaciones
-- **Scroll Reveals**: Elementos aparecen al hacer scroll
-- **Hover Effects**: Microinteracciones en botones y cards
-- **Typewriter Effect**: Efecto de escritura en el título principal
-- **Counter Animation**: Estadísticas que se animan al entrar en vista
-- **Parallax**: Efecto sutil en el hero section
-
-## 📱 Responsividad
-
-El portafolio está optimizado para:
-- **Desktop**: 1200px+ (experiencia completa)
-- **Tablet**: 768px-1199px (layout adaptado)
-- **Mobile**: <768px (menú hamburguesa, columnas únicas)
-- **Mobile Small**: <480px (optimizaciones adicionales)
-
-## 🔧 Funcionalidades JavaScript
-
-- **Navegación Suave**: Scroll automático entre secciones
-- **Navbar Dinámico**: Cambia de estilo según el scroll
-- **Menu Móvil**: Hamburguesa con animaciones
-- **Intersection Observer**: Animaciones basadas en visibilidad
-- **Formulario de Contacto**: Validación y feedback visual
-- **Lazy Loading**: Carga optimizada de contenido
-- **Active Navigation**: Resalta la sección actual
-
-## 🚀 Optimizaciones de Rendimiento
-
-- **CSS Optimizado**: Variables, selectores eficientes
-- **JavaScript Vanilla**: Sin dependencias externas pesadas
-- **Lazy Loading**: Carga diferida de elementos
-- **Minificación**: Código optimizado para producción
-- **Compresión de Imágenes**: Placeholders optimizados
-
-## 📧 Configuración del Formulario de Contacto
-
-El formulario incluye una simulación básica. Para implementar envío real:
-
-### Opción 1: EmailJS
-```javascript
-// Agregar EmailJS SDK y configurar
-emailjs.send("service_id", "template_id", formData)
-```
-
-### Opción 2: Netlify Forms
-```html
-<!-- Agregar atributo a la forma -->
-<form name="contact" method="POST" data-netlify="true">
-```
-
-### Opción 3: Backend Personalizado
-Conectar con tu API backend preferida (Node.js, PHP, Python, etc.)
-
-## 🔄 Actualizaciones Futuras
-
-Ideas para mejoras:
-- [ ] Modo oscuro/claro
-- [ ] Blog integrado
-- [ ] Testimonios de clientes
-- [ ] Certificaciones y educación
-- [ ] Galería de arte/diseños
-- [ ] Chat en vivo
-- [ ] Analytics integrado
-- [ ] PWA (Progressive Web App)
-
-## 📄 Licencia
-
-Este proyecto está bajo la Licencia MIT. Puedes usarlo libremente para tu portafolio personal o comercial.
-
-## 🤝 Contribuciones
-
-¡Las contribuciones son bienvenidas! Si tienes ideas para mejorar este portafolio:
-
-1. Fork el proyecto
-2. Crea una rama para tu feature
-3. Commit tus cambios
-4. Push a la rama
-5. Abre un Pull Request
-
-## 📞 Soporte
-
-Si necesitas ayuda con la personalización o tienes preguntas:
-
-- 📧 Email: tu.email@ejemplo.com
-- 💼 LinkedIn: [Tu Perfil](https://linkedin.com/in/tuperfil)
-- 🐙 GitHub: [Tu Usuario](https://github.com/tuusuario)
-
----
-
-⭐ **¡No olvides darle una estrella a este proyecto si te fue útil!**
-
-Desarrollado con ❤️ para la comunidad de desarrolladores
+The public site canonical URL is `https://jhonlpjr.github.io/`.

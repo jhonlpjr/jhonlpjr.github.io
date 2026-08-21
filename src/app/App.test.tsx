@@ -1,0 +1,37 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import App, { ProjectCard } from './App';
+import { engineeringLabProjects } from '../data/engineering-lab';
+
+describe('portfolio', () => {
+  it('renders the main portfolio and navigation', () => {
+    render(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: /Senior Backend Engineer/i })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Engineering Lab' })).toHaveAttribute('href', '#lab');
+  });
+
+  it('maps every Engineering Lab project into the UI', () => {
+    render(<App />);
+    for (const project of engineeringLabProjects) expect(screen.getByRole('heading', { name: project.name })).toBeInTheDocument();
+  });
+
+  it('disables absent URLs without fake links', () => {
+    const project = engineeringLabProjects.find(item => !item.demoUrl);
+    expect(project).toBeDefined();
+    render(<ProjectCard project={project!} />);
+    expect(screen.getByText(/Live demo · Coming soon/i)).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('link', { name: /Live demo/i })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="#"]')).not.toBeInTheDocument();
+  });
+
+  it('switches the complete interface to Spanish and persists the locale', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'ES' }));
+    expect(screen.getByRole('heading', { level: 1, name: /Ingeniero Backend Senior/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Experiencia' })).toHaveAttribute('href', '#experience');
+    expect(screen.getByText('Dirección estratégica global de tecnología y liderazgo de ingeniería para proyectos multisectoriales complejos.')).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('lang', 'es');
+    expect(localStorage.getItem('portfolio-locale')).toBe('es');
+  });
+});

@@ -1,0 +1,17 @@
+export type ProjectStatus = 'planned' | 'in-progress' | 'available' | 'live';
+
+export interface NavigationItem { id: string; label: string; labelEs: string }
+export interface TechnologyGroup { id: string; label: string; labelEs: string; items: string[] }
+export interface Experience { company: string; role: string; roleEs: string; period: string; description: string; descriptionEs: string; achievements: string[]; achievementsEs: string[]; technologies: string[] }
+export interface ProjectLinks { sourceUrl?: string; docsUrl?: string; demoUrl?: string; architectureUrl?: string }
+export interface EngineeringLabProject extends ProjectLinks {
+  id: string;
+  name: string;
+  purpose: string;
+  purposeEs: string;
+  stack: string;
+  architecture: string;
+  status: ProjectStatus;
+  accent: string;
+  kind: 'infrastructure' | 'service' | 'frontend';
+}
