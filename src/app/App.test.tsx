@@ -7,7 +7,10 @@ describe('portfolio', () => {
   beforeEach(() => localStorage.clear());
   it('renders the main portfolio and navigation', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { level: 1, name: /Senior Backend Engineer/i })).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toBeInTheDocument();
+    expect(heading).toHaveTextContent('Software Engineer');
+    expect(heading).toHaveTextContent('Software Architect');
     expect(screen.getByRole('navigation', { name: /main navigation/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Engineering Lab' })).toHaveAttribute('href', '#lab');
   });
@@ -29,9 +32,12 @@ describe('portfolio', () => {
   it('switches the complete interface to Spanish and persists the locale', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'ES' }));
-    expect(screen.getByRole('heading', { level: 1, name: /Ingeniero Backend Senior/i })).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toBeInTheDocument();
+    expect(heading).toHaveTextContent('Ingeniero de Software');
+    expect(heading).toHaveTextContent('Arquitecto de Software');
     expect(screen.getByRole('link', { name: 'Experiencia' })).toHaveAttribute('href', '#experience');
-    expect(screen.getByText(/Dirección estratégica global de tecnología y liderazgo de ingeniería para productos multisectoriales complejos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ingeniero de Software con 10 años de experiencia/i)).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('lang', 'es');
     expect(localStorage.getItem('portfolio-locale')).toBe('es');
   });
