@@ -59,6 +59,32 @@ describe('portfolio', () => {
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
   });
 
+  it('switches Catalog Demo from its bounded REST flow to Product 360 composition', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
+    expect(screen.getByRole('button', { name: /Catalog Explorer Current/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+
+    fireEvent.click(screen.getByRole('button', { name: /Product 360 Planned/i }));
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
+    expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
+    expect(screen.getByText(/combines Catalog product data, Inventory availability/i)).toBeInTheDocument();
+    expect(document.querySelector('[data-edge-id="catalog-web-bff-graphql"]')).toHaveAttribute('data-relation', 'graphql');
+    expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-relation', 'grpc');
+
+    fireEvent.click(screen.getByRole('button', { name: /Catalog Explorer Current/i }));
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+  });
+
+  it('does not create direct Product 360 frontend-to-service edges', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Product 360 Planned/i }));
+    expect(document.querySelector('[data-edge-id="catalog-web-catalog"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-edge-id="catalog-web-orders"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-edge-id="catalog-web-inventory"]')).not.toBeInTheDocument();
+  });
+
   it('keeps service event context within the flow originated by Orders', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Orders Java/i }));

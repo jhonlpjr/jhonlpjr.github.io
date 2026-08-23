@@ -7,11 +7,12 @@ type NodeLayer = 'FRONTEND' | 'GATEWAY' | 'SERVICE' | 'WORKER' | 'INFRASTRUCTURE
 type RelationType = 'http' | 'graphql' | 'grpc' | 'event' | 'data' | 'cache' | 'vector' | 'object' | 'nosql' | 'provider' | 'security' | 'runtime' | 'navigation';
 type GraphNode = { id:string; x:number; y:number; label:string; stack:string; accent:string; projectId?:string; layer:NodeLayer };
 type GraphEdge = { id:string; source:string; target:string; type:RelationType; direction:'forward'; label:string };
+type CatalogContext = 'catalog-explorer' | 'product-360';
 
 const nodes: GraphNode[] = [
   {id:'portfolio',x:100,y:48,label:'Portfolio shell',stack:'React / Vite',accent:'#22d3ee',projectId:'portfolio',layer:'FRONTEND'},
   {id:'identity-web',x:300,y:48,label:'Identity demo',stack:'Vanilla TS',accent:'#34d399',projectId:'identity-web',layer:'FRONTEND'},
-  {id:'catalog-web',x:500,y:48,label:'Catalog demo',stack:'Blazor WASM',accent:'#818cf8',projectId:'catalog-web',layer:'FRONTEND'},
+  {id:'catalog-web',x:500,y:48,label:'Catalog demo',stack:'Vue 3 / TypeScript',accent:'#818cf8',projectId:'catalog-web',layer:'FRONTEND'},
   {id:'analytics-web',x:700,y:48,label:'Analytics web',stack:'Next.js',accent:'#a78bfa',projectId:'analytics-web',layer:'FRONTEND'},
   {id:'bff',x:400,y:155,label:'BFF Gateway',stack:'NestJS · REST + GraphQL',accent:'#22d3ee',projectId:'bff',layer:'GATEWAY'},
   {id:'identity',x:75,y:270,label:'Identity',stack:'Node.js / Koa',accent:'#34d399',projectId:'identity',layer:'SERVICE'},
@@ -34,11 +35,13 @@ const nodes: GraphNode[] = [
 const edges: GraphEdge[] = [
   {id:'portfolio-bff',source:'portfolio',target:'bff',type:'http',direction:'forward',label:'HTTP'},
   {id:'identity-web-bff',source:'identity-web',target:'bff',type:'http',direction:'forward',label:'HTTP'},
-  {id:'catalog-web-bff',source:'catalog-web',target:'bff',type:'http',direction:'forward',label:'HTTP'},
+  {id:'catalog-web-bff',source:'catalog-web',target:'bff',type:'http',direction:'forward',label:'REST'},
+  {id:'catalog-web-bff-graphql',source:'catalog-web',target:'bff',type:'graphql',direction:'forward',label:'GRAPHQL'},
   {id:'analytics-web-bff',source:'analytics-web',target:'bff',type:'http',direction:'forward',label:'HTTP'},
   {id:'bff-identity',source:'bff',target:'identity',type:'http',direction:'forward',label:'HTTP'},
   {id:'bff-catalog',source:'bff',target:'catalog',type:'http',direction:'forward',label:'HTTP'},
   {id:'bff-orders',source:'bff',target:'orders',type:'http',direction:'forward',label:'HTTP'},
+  {id:'bff-inventory',source:'bff',target:'inventory',type:'grpc',direction:'forward',label:'gRPC'},
   {id:'bff-analytics',source:'bff',target:'analytics',type:'http',direction:'forward',label:'HTTP'},
   {id:'bff-backoffice',source:'bff',target:'backoffice',type:'http',direction:'forward',label:'HTTP'},
   {id:'orders-inventory',source:'orders',target:'inventory',type:'grpc',direction:'forward',label:'gRPC'},
@@ -76,6 +79,11 @@ const contextFlows: Record<string, readonly string[]> = {
   backoffice:['bff-backoffice'],
 };
 
+// Explicit context boundaries: Product 360 is a read composition at the BFF and
+// never traverses the event-driven workflow owned by Orders.
+const catalogExplorerFlow = ['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'] as const;
+const product360Flow = ['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory'] as const;
+
 const reverseContextFlows: Record<string, readonly string[]> = {
   pg:['identity-web-bff','bff-identity','identity-pg','catalog-web-bff','bff-catalog','catalog-pg','bff-orders','orders-pg','orders-inventory','inventory-pg','analytics-web-bff','bff-analytics','analytics-pg'],
   redis:['catalog-web-bff','bff-catalog','catalog-redis'],
@@ -95,19 +103,34 @@ const directEdges=(nodeId:string)=>edges.filter(edge=>(edge.source===nodeId||edg
 export function ArchitectureExplorer({locale}:{locale:Locale}) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [hoveredId,setHoveredId]=useState<string|null>(null);
+  const [catalogContext,setCatalogContext]=useState<CatalogContext>('catalog-explorer');
   const focusId=selectedId??hoveredId;
   const selectedNode=nodes.find(node=>node.id===selectedId);
   const projectId=selectedNode?.projectId??(selectedNode?.layer==='INFRASTRUCTURE'?'infra':'bff');
   const project=engineeringLabProjects.find(item=>item.id===projectId)??engineeringLabProjects[0];
   const flow=useMemo(()=>{
     if(!focusId)return {nodeIds:new Set(nodes.map(node=>node.id)),edgeIds:new Set<string>()};
-    const selectedEdges=selectedId?(contextFlows[focusId]??reverseContextFlows[focusId]??[]):directEdges(focusId);
+    const selectedEdges=selectedId?(focusId==='catalog-web'?(catalogContext==='product-360'?product360Flow:catalogExplorerFlow):(contextFlows[focusId]??reverseContextFlows[focusId]??[])):directEdges(focusId);
     const edgeIds=new Set(selectedEdges);
     const nodeIds=new Set<string>([focusId]);
     for(const edge of edges)if(edgeIds.has(edge.id)){nodeIds.add(edge.source);nodeIds.add(edge.target);}
     return {nodeIds,edgeIds};
-  },[focusId,selectedId]);
+  },[focusId,selectedId,catalogContext]);
   const clearSelection=()=>setSelectedId(null);
   const label={source:locale==='es'?'Código fuente':'Source code',demo:locale==='es'?'Demo':'Live demo',soon:locale==='es'?'Próximamente':'Coming soon'};
-  return <div className="lab-explorer graph-explorer"><div className="architecture-canvas graph-scroll" onClick={clearSelection}><div className="graph-stage"><div className="canvas-grid" aria-hidden="true"/>{['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}<svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const businessFlow=edge.type!=='runtime'&&edge.type!=='navigation';const path=pathFor(edge);return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&edge.type!=='runtime'&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&businessFlow&&<circle r="3" className={`flow-particle relation-${edge.type}`}><animateMotion dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>{nodes.map(node=>{const isRelated=flow.nodeIds.has(node.id);const status=projectFor(node)?.status??'available';return <button key={node.id} className={`graph-node ${selectedId===node.id?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onMouseEnter={()=>setHoveredId(node.id)} onMouseLeave={()=>setHoveredId(null)} onFocus={()=>setHoveredId(node.id)} onBlur={()=>setHoveredId(null)} onClick={event=>{event.stopPropagation();setSelectedId(current=>current===node.id?null:node.id);}} aria-pressed={selectedId===node.id}><span className={`graph-status status-${status}`}/><strong>{node.label}</strong><small>{node.stack}</small></button>})}<button className="graph-reset" type="button" onClick={event=>{event.stopPropagation();setSelectedId(null);}} disabled={!selectedId}>{locale==='es'?'Restablecer':'Reset'}</button><div className="graph-legend"><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In progress</span><span><i className="legend-http"/>HTTP / GraphQL / gRPC</span><span><i className="legend-event"/>Event</span></div></div></div><aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {locale==='es'?'flujo seleccionado':'selected flow'}</p><h3>{project.name}</h3><span className={`status status-${project.status}`}>{project.status}</span><p>{locale==='es'?project.purposeEs:project.purpose}</p><dl><div><dt>Stack</dt><dd>{project.stack}</dd></div><div><dt>{locale==='es'?'Patrón / rol':'Pattern / role'}</dt><dd>{project.architecture}</dd></div></dl><div className="detail-actions">{project.sourceUrl?<a href={project.sourceUrl} target="_blank" rel="noreferrer">{label.source}<ExternalLink size={13}/></a>:<span className="disabled">{label.source} · {label.soon}</span>}{project.demoUrl?<a href={project.demoUrl} target="_blank" rel="noreferrer">{label.demo}<ExternalLink size={13}/></a>:<span className="disabled">{label.demo} · {label.soon}</span>}</div><small>{locale==='es'?'Selecciona un nodo para explorar únicamente su contexto arquitectónico.':'Select a node to explore only its architectural context.'}</small></aside></div>;
+  return <div className="lab-explorer graph-explorer">
+    <div className="architecture-canvas graph-scroll" onClick={clearSelection}><div className="graph-stage">
+      <div className="canvas-grid" aria-hidden="true"/>
+      {['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}
+      <svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const businessFlow=edge.type!=='runtime'&&edge.type!=='navigation';const path=pathFor(edge);return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&edge.type!=='runtime'&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&businessFlow&&<circle r="3" className={`flow-particle relation-${edge.type}`}><animateMotion dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>
+      {nodes.map(node=>{const isRelated=flow.nodeIds.has(node.id);const status=projectFor(node)?.status??'available';return <button key={node.id} className={`graph-node ${selectedId===node.id?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onMouseEnter={()=>setHoveredId(node.id)} onMouseLeave={()=>setHoveredId(null)} onFocus={()=>setHoveredId(node.id)} onBlur={()=>setHoveredId(null)} onClick={event=>{event.stopPropagation();setSelectedId(current=>{const next=current===node.id?null:node.id;if(next==='catalog-web')setCatalogContext('catalog-explorer');return next;});}} aria-pressed={selectedId===node.id}><span className={`graph-status status-${status}`}/><strong>{node.label}</strong><small>{node.stack}</small></button>})}
+      <button className="graph-reset" type="button" onClick={event=>{event.stopPropagation();setSelectedId(null);}} disabled={!selectedId}>{locale==='es'?'Restablecer':'Reset'}</button>
+      <div className="graph-legend"><span><i className="legend-available"/>Available</span><span><i className="legend-progress"/>In progress</span><span><i className="legend-http"/>REST / GraphQL / gRPC</span><span><i className="legend-event"/>Event</span></div>
+    </div></div>
+    <aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {locale==='es'?'flujo seleccionado':'selected flow'}</p><h3>{project.name}</h3><span className={`status status-${project.status}`}>{project.status}</span><p>{locale==='es'?project.purposeEs:project.purpose}</p>
+      {selectedId==='catalog-web'&&<div className="context-selector" role="group" aria-label={locale==='es'?'Experiencia de Catalog Demo':'Catalog Demo experience'}><button type="button" className={catalogContext==='catalog-explorer'?'active':''} aria-pressed={catalogContext==='catalog-explorer'} onClick={()=>setCatalogContext('catalog-explorer')}>Catalog Explorer <small>{locale==='es'?'Actual':'Current'}</small></button><button type="button" className={catalogContext==='product-360'?'active':''} aria-pressed={catalogContext==='product-360'} onClick={()=>setCatalogContext('product-360')}>Product 360 <small>Planned · Phase 7A</small></button></div>}
+      {selectedId==='catalog-web'&&catalogContext==='product-360'&&<p className="context-description">{locale==='es'?'Product 360 combina datos de producto de Catalog, disponibilidad de Inventory y resumen de actividad de Orders mediante GraphQL en el BFF.':'Product 360 combines Catalog product data, Inventory availability, and Order activity summaries through GraphQL at the BFF.'}</p>}
+      <dl><div><dt>Stack</dt><dd>{project.stack}</dd></div><div><dt>{locale==='es'?'Patrón / rol':'Pattern / role'}</dt><dd>{project.architecture}</dd></div></dl><div className="detail-actions">{project.sourceUrl?<a href={project.sourceUrl} target="_blank" rel="noreferrer">{label.source}<ExternalLink size={13}/></a>:<span className="disabled">{label.source} · {label.soon}</span>}{project.demoUrl?<a href={project.demoUrl} target="_blank" rel="noreferrer">{label.demo}<ExternalLink size={13}/></a>:<span className="disabled">{label.demo} · {label.soon}</span>}</div><small>{locale==='es'?'Selecciona un nodo para explorar únicamente su contexto arquitectónico.':'Select a node to explore only its architectural context.'}</small>
+    </aside>
+  </div>;
 }
