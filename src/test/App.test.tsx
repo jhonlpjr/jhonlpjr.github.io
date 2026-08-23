@@ -60,6 +60,13 @@ describe('portfolio', () => {
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
   });
 
+  it('keeps Catalog Demo hover on the unambiguous default REST context', () => {
+    render(<App />);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Catalog demo/i }));
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeIds()).not.toContain('catalog-web-bff-graphql');
+  });
+
   it('switches Catalog Demo from its bounded REST flow to Product 360 composition', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
