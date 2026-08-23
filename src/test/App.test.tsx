@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App, { ProjectCard } from '../app/App';
 import { engineeringLabProjects } from '../data/engineering-lab';
+import { resolveCatalogFlow } from '../data/architecture-flows';
 
 describe('portfolio', () => {
   beforeEach(() => localStorage.clear());
@@ -173,8 +174,9 @@ describe('portfolio', () => {
   it('treats Docker as runtime and never animates its relations', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Docker Runtime/i }));
-    expect(activeEdgeIds()).toHaveLength(11);
+    expect(activeEdgeIds()).toHaveLength(12);
     expect(activeEdgeIds().every(id => id.startsWith('docker-'))).toBe(true);
+    expect(activeEdgeIds()).toContain('docker-backoffice');
     expect(activeEdgeIds()).not.toContain('docker-portfolio');
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
   });
@@ -185,6 +187,24 @@ describe('portfolio', () => {
     expect(screen.getAllByText(/PostgreSQL \+ pgvector · Redis · RabbitMQ · LocalStack/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/RabbitMQ · DynamoDB · SES/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/PostgreSQL \+ pgvector · S3 · RabbitMQ/i).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Catalog Demo flow resolver', () => {
+  it('resolves Product 360 to its exact bounded nodes and edges', () => {
+    const flow = resolveCatalogFlow('product-360');
+    expect(flow.nodeIds).toEqual(['catalog-web','bff','catalog','orders','inventory']);
+    expect(flow.edgeIds).toEqual(['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory']);
+    expect(flow.nodeIds).not.toContain('rabbitmq');
+    expect(flow.nodeIds).not.toContain('notifications');
+    expect(flow.nodeIds).not.toContain('analytics');
+  });
+
+  it('keeps the REST context independent from Orders and Inventory', () => {
+    const flow = resolveCatalogFlow('catalog-explorer');
+    expect(flow.nodeIds).toEqual(['catalog-web','bff','catalog','pg','redis']);
+    expect(flow.nodeIds).not.toContain('orders');
+    expect(flow.nodeIds).not.toContain('inventory');
   });
 });
 

@@ -1,13 +1,13 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ExternalLink, Network } from 'lucide-react';
 import { engineeringLabProjects } from '../data/engineering-lab';
+import { resolveCatalogFlow, type CatalogContext } from '../data/architecture-flows';
 
 type Locale = 'en' | 'es';
 type NodeLayer = 'FRONTEND' | 'GATEWAY' | 'SERVICE' | 'WORKER' | 'INFRASTRUCTURE';
 type RelationType = 'http' | 'graphql' | 'grpc' | 'event' | 'data' | 'cache' | 'vector' | 'object' | 'nosql' | 'provider' | 'security' | 'runtime' | 'navigation';
 type GraphNode = { id:string; x:number; y:number; label:string; stack:string; accent:string; projectId?:string; layer:NodeLayer };
 type GraphEdge = { id:string; source:string; target:string; type:RelationType; direction:'forward'; label:string };
-type CatalogContext = 'catalog-explorer' | 'product-360';
 
 const nodes: GraphNode[] = [
   {id:'portfolio',x:100,y:48,label:'Portfolio shell',stack:'React / Vite',accent:'#22d3ee',projectId:'portfolio',layer:'FRONTEND'},
@@ -60,7 +60,7 @@ const edges: GraphEdge[] = [
   {id:'s3-localstack',source:'s3',target:'localstack',type:'runtime',direction:'forward',label:'RUNTIME'},
   {id:'dynamodb-localstack',source:'dynamodb',target:'localstack',type:'runtime',direction:'forward',label:'RUNTIME'},
   {id:'ses-localstack',source:'ses',target:'localstack',type:'runtime',direction:'forward',label:'RUNTIME'},
-  ...['bff','identity','catalog','orders','inventory','notifications','analytics','pg','redis','rabbitmq','localstack'].map(target=>({id:`docker-${target}`,source:'docker',target,type:'runtime' as const,direction:'forward' as const,label:'RUNTIME'})),
+  ...['bff','identity','catalog','orders','inventory','notifications','analytics','pg','redis','rabbitmq','localstack','backoffice'].map(target=>({id:`docker-${target}`,source:'docker',target,type:'runtime' as const,direction:'forward' as const,label:'RUNTIME'})),
 ];
 
 // Architectural boundaries: these are complete edge lists, never traversal seeds.
@@ -79,16 +79,11 @@ const contextFlows: Record<string, readonly string[]> = {
   backoffice:['bff-backoffice'],
 };
 
-// Explicit context boundaries: Product 360 is a read composition at the BFF and
-// never traverses the event-driven workflow owned by Orders.
-const catalogExplorerFlow = ['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'] as const;
-const product360Flow = ['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory'] as const;
-
 const reverseContextFlows: Record<string, readonly string[]> = {
   pg:['identity-web-bff','bff-identity','identity-pg','catalog-web-bff','bff-catalog','catalog-pg','bff-orders','orders-pg','orders-inventory','inventory-pg','analytics-web-bff','bff-analytics','analytics-pg'],
   redis:['catalog-web-bff','bff-catalog','catalog-redis'],
   rabbitmq:['bff-orders','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
-  docker:['docker-bff','docker-identity','docker-catalog','docker-orders','docker-inventory','docker-notifications','docker-analytics','docker-pg','docker-redis','docker-rabbitmq','docker-localstack', 'docker-backoffice'],
+  docker:['docker-bff','docker-identity','docker-catalog','docker-orders','docker-inventory','docker-notifications','docker-analytics','docker-pg','docker-redis','docker-rabbitmq','docker-localstack','docker-backoffice'],
   localstack:['analytics-s3','s3-localstack','notifications-dynamodb','dynamodb-localstack','notifications-ses','ses-localstack'],
   dynamodb:['rabbitmq-notifications','notifications-dynamodb','dynamodb-localstack'],
   ses:['rabbitmq-notifications','notifications-ses','ses-localstack'],
@@ -110,7 +105,11 @@ export function ArchitectureExplorer({locale}:{locale:Locale}) {
   const project=engineeringLabProjects.find(item=>item.id===projectId)??engineeringLabProjects[0];
   const flow=useMemo(()=>{
     if(!focusId)return {nodeIds:new Set(nodes.map(node=>node.id)),edgeIds:new Set<string>()};
-    const selectedEdges=selectedId?(focusId==='catalog-web'?(catalogContext==='product-360'?product360Flow:catalogExplorerFlow):(contextFlows[focusId]??reverseContextFlows[focusId]??[])):directEdges(focusId);
+    if(selectedId&&focusId==='catalog-web'){
+      const selectedFlow=resolveCatalogFlow(catalogContext);
+      return {nodeIds:new Set(selectedFlow.nodeIds),edgeIds:new Set(selectedFlow.edgeIds)};
+    }
+    const selectedEdges=selectedId?(contextFlows[focusId]??reverseContextFlows[focusId]??[]):directEdges(focusId);
     const edgeIds=new Set(selectedEdges);
     const nodeIds=new Set<string>([focusId]);
     for(const edge of edges)if(edgeIds.has(edge.id)){nodeIds.add(edge.source);nodeIds.add(edge.target);}
