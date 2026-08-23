@@ -85,6 +85,38 @@ describe('portfolio', () => {
     expect(document.querySelector('[data-edge-id="catalog-web-inventory"]')).not.toBeInTheDocument();
   });
 
+  it('replaces every active edge and animation when switching Catalog Demo contexts repeatedly', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
+    const rest = screen.getByRole('button', { name: /Catalog Explorer Current/i });
+    const graphql = screen.getByRole('button', { name: /Product 360 Planned/i });
+
+    fireEvent.click(graphql);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
+    expect(activeEdgeLabels()).toEqual(['GRAPHQL','HTTP','HTTP','gRPC'].sort());
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+
+    fireEvent.click(rest);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeLabels()).toEqual(['REST','HTTP','catalog_db','CACHE'].sort());
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+
+    fireEvent.click(graphql);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
+    expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
+  });
+
+  it('resets Product 360 to the inactive base graph', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Product 360 Planned/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(activeEdgeIds()).toEqual([]);
+    expect(document.querySelectorAll('.edge-label')).toHaveLength(0);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
+    expect(document.querySelectorAll('.graph-node.dimmed')).toHaveLength(0);
+  });
+
   it('keeps service event context within the flow originated by Orders', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Orders Java/i }));
@@ -160,5 +192,11 @@ function activeEdgeIds() {
   return Array.from(document.querySelectorAll('g:has(> .active-edge)'))
     .map(edge => edge.getAttribute('data-edge-id'))
     .filter((id): id is string => Boolean(id))
+    .sort();
+}
+
+function activeEdgeLabels() {
+  return Array.from(document.querySelectorAll('.edge-label'))
+    .map(label => label.textContent ?? '')
     .sort();
 }
