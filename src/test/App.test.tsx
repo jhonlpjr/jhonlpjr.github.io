@@ -75,6 +75,24 @@ describe('portfolio', () => {
     expect(activeEdgeIds()).not.toContain('catalog-web-bff-graphql');
   });
 
+  it('shows the complete frontend flow on hover for Identity and Analytics demos', () => {
+    render(<App />);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Identity demo/i }));
+    expect(activeEdgeIds()).toEqual(['bff-identity','identity-pg','identity-web-bff']);
+
+    fireEvent.mouseLeave(screen.getByRole('button', { name: /Identity demo/i }));
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Analytics web/i }));
+    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-s3','analytics-web-bff','bff-analytics','s3-localstack']);
+  });
+
+  it('uses navigation references to connect the portfolio shell with its demos', () => {
+    render(<App />);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /Portfolio shell/i }));
+    expect(activeEdgeIds()).toEqual(['portfolio-analytics-web','portfolio-catalog-web','portfolio-identity-web']);
+    expect(document.querySelectorAll('[data-relation="navigation"]')).toHaveLength(3);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
+  });
+
   it('switches Catalog Demo from its bounded REST flow to Product 360 composition', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
@@ -211,13 +229,17 @@ describe('portfolio', () => {
 
   it('shows the compact logical relationship legend', () => {
     render(<App />);
-    const legend = screen.getByLabelText('Relationship legend');
+    const legend = screen.getByLabelText('Relationship and status legend');
+    expect(legend).toHaveTextContent('Navigation');
     expect(legend).toHaveTextContent('REST');
     expect(legend).toHaveTextContent('GraphQL');
     expect(legend).toHaveTextContent('gRPC');
     expect(legend).toHaveTextContent('Event');
     expect(legend).toHaveTextContent('Data');
     expect(legend).toHaveTextContent('Cache');
+    expect(legend).toHaveTextContent('Available');
+    expect(legend).toHaveTextContent('In progress');
+    expect(legend).toHaveTextContent('Planned');
     expect(legend).not.toHaveTextContent('HTTP');
   });
 

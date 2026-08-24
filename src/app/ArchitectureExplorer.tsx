@@ -6,7 +6,7 @@ import { architectureNodeDetails, type ArchitectureNodeId } from '../data/archit
 
 type Locale = 'en' | 'es';
 type NodeLayer = 'FRONTEND' | 'GATEWAY' | 'SERVICE' | 'WORKER' | 'INFRASTRUCTURE';
-type RelationType = 'rest' | 'graphql' | 'grpc' | 'event' | 'data' | 'cache' | 'provider' | 'runtime';
+type RelationType = 'navigation' | 'rest' | 'graphql' | 'grpc' | 'event' | 'data' | 'cache' | 'provider' | 'runtime';
 type GraphNode = { id:ArchitectureNodeId; x:number; y:number; label:string; stack:string; accent:string; projectId?:string; layer:NodeLayer };
 type GraphEdge = { id:string; source:ArchitectureNodeId; target:ArchitectureNodeId; type:RelationType; direction:'forward'; label:string };
 
@@ -36,6 +36,9 @@ const nodes: GraphNode[] = [
 const dockerTargets: readonly ArchitectureNodeId[] = ['bff','identity','catalog','orders','inventory','notifications','analytics','pg','redis','rabbitmq','localstack','backoffice'];
 
 const edges: GraphEdge[] = [
+  {id:'portfolio-identity-web',source:'portfolio',target:'identity-web',type:'navigation',direction:'forward',label:'NAV'},
+  {id:'portfolio-catalog-web',source:'portfolio',target:'catalog-web',type:'navigation',direction:'forward',label:'NAV'},
+  {id:'portfolio-analytics-web',source:'portfolio',target:'analytics-web',type:'navigation',direction:'forward',label:'NAV'},
   {id:'identity-web-bff',source:'identity-web',target:'bff',type:'rest',direction:'forward',label:'REST'},
   {id:'catalog-web-bff',source:'catalog-web',target:'bff',type:'rest',direction:'forward',label:'REST'},
   {id:'catalog-web-bff-graphql',source:'catalog-web',target:'bff',type:'graphql',direction:'forward',label:'GRAPHQL'},
@@ -66,7 +69,7 @@ const edges: GraphEdge[] = [
 
 // Architectural boundaries: these are complete edge lists, never traversal seeds.
 const contextFlows: Record<string, readonly string[]> = {
-  portfolio:[],
+  portfolio:['portfolio-identity-web','portfolio-catalog-web','portfolio-analytics-web'],
   'identity-web':['identity-web-bff','bff-identity','identity-pg'],
   'catalog-web':['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'],
   'analytics-web':['analytics-web-bff','bff-analytics','analytics-pg','analytics-s3','s3-localstack'],
@@ -93,8 +96,9 @@ const reverseContextFlows: Record<string, readonly string[]> = {
 
 const position=(id:ArchitectureNodeId)=>nodes.find(node=>node.id===id)!;
 const projectFor=(node:GraphNode)=>engineeringLabProjects.find(project=>project.id===(node.projectId??'infra'));
-const pathFor=(edge:GraphEdge)=>{const a=position(edge.source),b=position(edge.target);const ax=a.x+65,ay=a.y+31,bx=b.x+65,by=b.y+31;return `M ${ax} ${ay} C ${ax} ${(ay+by)/2}, ${bx} ${(ay+by)/2}, ${bx} ${by}`;};
+const pathFor=(edge:GraphEdge)=>{const a=position(edge.source),b=position(edge.target);if(edge.type==='navigation'){const ax=a.x+130,ay=a.y+31,bx=b.x,by=b.y+31;const lift=Math.min(58,24+Math.abs(bx-ax)*.06);return `M ${ax} ${ay} C ${ax+30} ${ay-lift}, ${bx-30} ${by-lift}, ${bx} ${by}`;}const ax=a.x+65,ay=a.y+31,bx=b.x+65,by=b.y+31;return `M ${ax} ${ay} C ${ax} ${(ay+by)/2}, ${bx} ${(ay+by)/2}, ${bx} ${by}`;};
 const directEdges=(nodeId:string)=>edges.filter(edge=>(edge.source===nodeId||edge.target===nodeId)&&(nodeId==='docker'||edge.type!=='runtime')).map(edge=>edge.id);
+const fullFrontendHoverIds = new Set(['portfolio','identity-web','catalog-web','analytics-web']);
 
 export function ArchitectureExplorer({locale}:{locale:Locale}) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -113,7 +117,7 @@ export function ArchitectureExplorer({locale}:{locale:Locale}) {
       const selectedFlow=resolveCatalogFlow(catalogContext);
       return {nodeIds:new Set(selectedFlow.nodeIds),edgeIds:new Set(selectedFlow.edgeIds)};
     }
-    const selectedEdges=selectedId?(contextFlows[focusId]??reverseContextFlows[focusId]??[]):focusId==='catalog-web'?resolveCatalogFlow('catalog-explorer').edgeIds:directEdges(focusId);
+    const selectedEdges=selectedId?(contextFlows[focusId]??reverseContextFlows[focusId]??[]):fullFrontendHoverIds.has(focusId)?(contextFlows[focusId]??[]):directEdges(focusId);
     const edgeIds=new Set(selectedEdges);
     const nodeIds=new Set<string>([focusId]);
     for(const edge of edges)if(edgeIds.has(edge.id)){nodeIds.add(edge.source);nodeIds.add(edge.target);}
@@ -125,10 +129,10 @@ export function ArchitectureExplorer({locale}:{locale:Locale}) {
     <div className="architecture-canvas graph-scroll" onClick={clearSelection}><div className="graph-stage">
       <div className="canvas-grid" aria-hidden="true"/>
       {['PORTFOLIO / DEMOS','GATEWAY','SERVICES','WORKERS','INFRASTRUCTURE'].map((layer,index)=><span key={layer} className="graph-layer-label" style={{top:[20,130,245,370,492][index]}}>{layer}</span>)}
-      <svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const businessFlow=edge.type!=='runtime';const path=pathFor(edge);const product360FanOut=selectedId==='catalog-web'&&catalogContext==='product-360'&&edge.source==='bff';return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type} data-label={edge.label}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&edge.type!=='runtime'&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&businessFlow&&<circle key={`${catalogContext}-${edge.id}`} r="3" className={`flow-particle relation-${edge.type}`}><animateMotion begin={product360FanOut?'0.65s':'0s'} dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>
+      <svg className="graph-edges" viewBox="0 0 920 590" aria-hidden="true">{edges.map((edge,index)=>{const enabled=flow.edgeIds.has(edge.id);const businessFlow=edge.type!=='runtime'&&edge.type!=='navigation';const path=pathFor(edge);const product360FanOut=selectedId==='catalog-web'&&catalogContext==='product-360'&&edge.source==='bff';return <g key={edge.id} data-edge-id={edge.id} data-relation={edge.type} data-label={edge.label}><path d={path} className={`relation-${edge.type} ${enabled?'active-edge':''}`}/>{enabled&&edge.type!=='runtime'&&edge.type!=='navigation'&&<text className={`edge-label relation-${edge.type}`} x={(position(edge.source).x+position(edge.target).x)/2+65} y={(position(edge.source).y+position(edge.target).y)/2+27}>{edge.label}</text>}{selectedId&&enabled&&businessFlow&&<circle key={`${catalogContext}-${edge.id}`} r="3" className={`flow-particle relation-${edge.type}`}><animateMotion begin={product360FanOut?'0.65s':'0s'} dur={`${1.6+(index%3)*.3}s`} repeatCount="indefinite" path={path}/></circle>}</g>})}</svg>
       {nodes.map(node=>{const isRelated=flow.nodeIds.has(node.id);const status=projectFor(node)?.status??'available';return <button key={node.id} className={`graph-node ${selectedId===node.id?'selected':''} ${isRelated?'related':'dimmed'}`} style={{left:node.x,top:node.y,'--accent':node.accent} as CSSProperties} onMouseEnter={()=>setHoveredId(node.id)} onMouseLeave={()=>setHoveredId(null)} onFocus={()=>setHoveredId(node.id)} onBlur={()=>setHoveredId(null)} onClick={event=>{event.stopPropagation();setSelectedId(current=>{const next=current===node.id?null:node.id;if(next==='catalog-web')setCatalogContext('catalog-explorer');return next;});}} aria-pressed={selectedId===node.id}><span className={`graph-status status-${status}`}/><strong>{node.label}</strong><small>{node.stack}</small></button>})}
       <button className="graph-reset" type="button" onClick={event=>{event.stopPropagation();setSelectedId(null);}} disabled={!selectedId}>{locale==='es'?'Restablecer':'Reset'}</button>
-      <div className="graph-legend" aria-label={locale==='es'?'Leyenda de relaciones':'Relationship legend'}><span><i className="legend-rest"/>REST</span><span><i className="legend-graphql"/>GraphQL</span><span><i className="legend-grpc"/>gRPC</span><span><i className="legend-event"/>Event</span><span><i className="legend-data"/>Data</span><span><i className="legend-cache"/>Cache</span></div>
+      <div className="graph-legend" aria-label={locale==='es'?'Leyenda de relaciones y estados':'Relationship and status legend'}><span><i className="legend-navigation"/>{locale==='es'?'Navegación':'Navigation'}</span><span><i className="legend-rest"/>REST</span><span><i className="legend-graphql"/>GraphQL</span><span><i className="legend-grpc"/>gRPC</span><span><i className="legend-event"/>Event</span><span><i className="legend-data"/>Data</span><span><i className="legend-cache"/>Cache</span><span className="legend-status"><i className="legend-available"/>{locale==='es'?'Disponible':'Available'}</span><span><i className="legend-progress"/>{locale==='es'?'En progreso':'In progress'}</span><span><i className="legend-planned"/>{locale==='es'?'Planificado':'Planned'}</span></div>
     </div></div>
     <aside className="architecture-detail" aria-live="polite"><div className="detail-icon"><Network/></div><p className="eyebrow">// {contextDetail?(locale==='es'?'contexto seleccionado':'selected context'):(locale==='es'?'nodo seleccionado':'selected node')}</p><h3>{contextDetail?.title??detail.title}</h3><span className={`status status-${contextDetail&&catalogContext==='product-360'?'planned':project.status}`}>{contextDetail&&catalogContext==='product-360'?'planned':project.status}</span><p>{localized(contextDetail?.description??detail.description)}</p>
       {selectedId==='catalog-web'&&<div className="context-selector" role="group" aria-label={locale==='es'?'Experiencia de Catalog Demo':'Catalog Demo experience'}><button type="button" className={catalogContext==='catalog-explorer'?'active':''} aria-pressed={catalogContext==='catalog-explorer'} onClick={()=>setCatalogContext('catalog-explorer')}>REST · Catalog Explorer <small>{locale==='es'?'Actual':'Current'}</small></button><button type="button" className={catalogContext==='product-360'?'active':''} aria-pressed={catalogContext==='product-360'} onClick={()=>setCatalogContext('product-360')}>GraphQL · Product 360 <small>Planned · Phase 7A</small></button></div>}
