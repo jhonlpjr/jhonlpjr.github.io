@@ -82,14 +82,15 @@ describe('portfolio', () => {
     expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
 
     fireEvent.click(screen.getByRole('button', { name: /Product 360 Planned/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
     expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
-    expect(screen.getByText(/Planned Phase 7A GraphQL read composed by the BFF/i)).toBeInTheDocument();
-    expect(screen.getByText('Frontend-oriented composite read')).toBeInTheDocument();
+    expect(screen.getByText(/Unified product view that brings together product details/i)).toBeInTheDocument();
+    expect(screen.getByText('Unified product and operational overview')).toBeInTheDocument();
     expect(document.querySelector('[data-edge-id="catalog-web-bff-graphql"]')).toHaveAttribute('data-relation', 'graphql');
     expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-relation', 'rest');
     const fanOutPaths = ['bff-catalog','bff-orders','bff-inventory'].map(id => document.querySelector(`[data-edge-id="${id}"] path`)?.getAttribute('d'));
     expect(new Set(fanOutPaths).size).toBe(3);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(8);
 
     fireEvent.click(screen.getByRole('button', { name: /Catalog Explorer Current/i }));
     expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
@@ -111,9 +112,9 @@ describe('portfolio', () => {
     const graphql = screen.getByRole('button', { name: /Product 360 Planned/i });
 
     fireEvent.click(graphql);
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
-    expect(activeEdgeLabels()).toEqual(['GRAPHQL','REST','REST','REST'].sort());
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
+    expect(activeEdgeLabels()).toEqual(['GRAPHQL','REST','REST','REST','DATA','CACHE','DATA','DATA'].sort());
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(8);
 
     fireEvent.click(rest);
     expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
@@ -121,7 +122,7 @@ describe('portfolio', () => {
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
 
     fireEvent.click(graphql);
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
     expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
   });
 
@@ -244,8 +245,8 @@ describe('portfolio', () => {
 describe('Catalog Demo flow resolver', () => {
   it('resolves Product 360 to its exact bounded nodes and edges', () => {
     const flow = resolveCatalogFlow('product-360');
-    expect(flow.nodeIds).toEqual(['catalog-web','bff','catalog','orders','inventory']);
-    expect(flow.edgeIds).toEqual(['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory']);
+    expect(flow.nodeIds).toEqual(['catalog-web','bff','catalog','orders','inventory','pg','redis']);
+    expect(flow.edgeIds).toEqual(['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory','catalog-pg','catalog-redis','orders-pg','inventory-pg']);
     expect(flow.nodeIds).not.toContain('rabbitmq');
     expect(flow.nodeIds).not.toContain('notifications');
     expect(flow.nodeIds).not.toContain('analytics');

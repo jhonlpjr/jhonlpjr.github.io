@@ -11,10 +11,10 @@ export const catalogContextDetails: Record<CatalogContext,{title:string;descript
   },
   'product-360': {
     title:'Product 360',
-    description:{en:'Planned Phase 7A GraphQL read composed by the BFF from Catalog, Orders and Inventory.',es:'Lectura GraphQL planificada para Phase 7A, compuesta por el BFF desde Catalog, Orders e Inventory.'},
-    role:{en:'Frontend-oriented composite read',es:'Lectura compuesta orientada al frontend'},
-    whyHere:{en:'GraphQL removes browser-side orchestration while preserving capability-owned REST APIs.',es:'GraphQL elimina la orquestación en el navegador y preserva las APIs REST propiedad de cada capacidad.'},
-    usedBy:{en:'Catalog Demo; composed by the Engineering Lab BFF',es:'Catalog Demo; compuesto por Engineering Lab BFF'},
+    description:{en:'Unified product view that brings together product details, stock availability and order activity in one screen for faster product and operational review.',es:'Vista unificada de producto que reúne detalles del catálogo, disponibilidad de stock y actividad de pedidos en una sola pantalla para agilizar la revisión comercial y operativa.'},
+    role:{en:'Unified product and operational overview',es:'Vista integral del producto y su operación'},
+    whyHere:{en:'Shows how one user-facing query can present a complete product context without exposing the boundaries between Catalog, Orders and Inventory.',es:'Muestra cómo una sola consulta orientada al usuario presenta el contexto completo de un producto sin exponer los límites entre Catalog, Orders e Inventory.'},
+    usedBy:{en:'People reviewing products, stock and order activity in Catalog Demo',es:'Personas que consultan productos, stock y actividad de pedidos en Catalog Demo'},
   },
 };
 
@@ -29,8 +29,8 @@ export const catalogExplorerFlow: ArchitectureFlow = {
 };
 
 export const product360Flow: ArchitectureFlow = {
-  nodeIds: ['catalog-web','bff','catalog','orders','inventory'],
-  edgeIds: ['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory'],
+  nodeIds: ['catalog-web','bff','catalog','orders','inventory','pg','redis'],
+  edgeIds: ['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory','catalog-pg','catalog-redis','orders-pg','inventory-pg'],
 };
 
 export function resolveCatalogFlow(context: CatalogContext): ArchitectureFlow {
