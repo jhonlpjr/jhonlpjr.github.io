@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import App, { ProjectCard } from '../app/App';
 import { engineeringLabProjects } from '../data/engineering-lab';
 import { resolveCatalogFlow } from '../data/architecture-flows';
+import { architectureNodeDetails } from '../data/architecture-node-details';
 
 describe('portfolio', () => {
   beforeEach(() => localStorage.clear());
@@ -46,11 +47,18 @@ describe('portfolio', () => {
   it('updates the architecture detail when a service node is selected', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Identity Node.js/i }));
-    expect(screen.getAllByText('Identity and access boundary backed by its own PostgreSQL database.').length).toBeGreaterThan(1);
-    expect(screen.getAllByText('Node.js · TypeScript · Koa · PostgreSQL').length).toBeGreaterThan(1);
+    expect(screen.getByText('Owns authentication, sessions, JWT signing, JWKS, scopes and token lifecycle.')).toBeInTheDocument();
+    expect(screen.getByText('Identity and access authority')).toBeInTheDocument();
     expect(document.querySelectorAll('.active-edge').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.flow-particle').length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.graph-node.dimmed').length).toBeGreaterThan(0);
+  });
+
+  it('shows CV impact statements only for experiences that define them', () => {
+    render(<App />);
+    expect(document.querySelectorAll('.timeline-impact')).toHaveLength(4);
+    expect(screen.getByText(/Established reusable engineering standards and architectures/i)).toBeInTheDocument();
+    expect(screen.getByText(/Delivered a distributed platform with multiple payment methods/i)).toBeInTheDocument();
   });
 
   it('highlights only the declared downstream flow from a frontend demo', () => {
@@ -76,9 +84,12 @@ describe('portfolio', () => {
     fireEvent.click(screen.getByRole('button', { name: /Product 360 Planned/i }));
     expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
     expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
-    expect(screen.getByText(/combines Catalog product data, Inventory availability/i)).toBeInTheDocument();
+    expect(screen.getByText(/Planned Phase 7A GraphQL read composed by the BFF/i)).toBeInTheDocument();
+    expect(screen.getByText('Frontend-oriented composite read')).toBeInTheDocument();
     expect(document.querySelector('[data-edge-id="catalog-web-bff-graphql"]')).toHaveAttribute('data-relation', 'graphql');
-    expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-relation', 'grpc');
+    expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-relation', 'rest');
+    const fanOutPaths = ['bff-catalog','bff-orders','bff-inventory'].map(id => document.querySelector(`[data-edge-id="${id}"] path`)?.getAttribute('d'));
+    expect(new Set(fanOutPaths).size).toBe(3);
 
     fireEvent.click(screen.getByRole('button', { name: /Catalog Explorer Current/i }));
     expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
@@ -101,12 +112,12 @@ describe('portfolio', () => {
 
     fireEvent.click(graphql);
     expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-web-bff-graphql']);
-    expect(activeEdgeLabels()).toEqual(['GRAPHQL','HTTP','HTTP','gRPC'].sort());
+    expect(activeEdgeLabels()).toEqual(['GRAPHQL','REST','REST','REST'].sort());
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
 
     fireEvent.click(rest);
     expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
-    expect(activeEdgeLabels()).toEqual(['REST','HTTP','catalog_db','CACHE'].sort());
+    expect(activeEdgeLabels()).toEqual(['REST','REST','DATA','CACHE'].sort());
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
 
     fireEvent.click(graphql);
@@ -186,6 +197,39 @@ describe('portfolio', () => {
     expect(activeEdgeIds()).toContain('docker-backoffice');
     expect(activeEdgeIds()).not.toContain('docker-portfolio');
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
+  });
+
+  it('uses logical protocols consistently across every architecture edge', () => {
+    render(<App />);
+    expect(document.querySelectorAll('[data-label="HTTP"]')).toHaveLength(0);
+    expect(document.querySelector('[data-edge-id="identity-web-bff"]')).toHaveAttribute('data-label', 'REST');
+    expect(document.querySelector('[data-edge-id="bff-identity"]')).toHaveAttribute('data-label', 'REST');
+    expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-label', 'REST');
+    expect(document.querySelector('[data-edge-id="orders-inventory"]')).toHaveAttribute('data-label', 'gRPC');
+  });
+
+  it('shows the compact logical relationship legend', () => {
+    render(<App />);
+    const legend = screen.getByLabelText('Relationship legend');
+    expect(legend).toHaveTextContent('REST');
+    expect(legend).toHaveTextContent('GraphQL');
+    expect(legend).toHaveTextContent('gRPC');
+    expect(legend).toHaveTextContent('Event');
+    expect(legend).toHaveTextContent('Data');
+    expect(legend).toHaveTextContent('Cache');
+    expect(legend).not.toHaveTextContent('HTTP');
+  });
+
+  it('provides specific detail metadata for every architecture node', () => {
+    expect(Object.keys(architectureNodeDetails)).toHaveLength(20);
+    for (const detail of Object.values(architectureNodeDetails)) {
+      expect(detail.title.length).toBeGreaterThan(2);
+      expect(detail.description.en.length).toBeGreaterThan(30);
+      expect(detail.description.es.length).toBeGreaterThan(30);
+      expect(detail.role.en.toLowerCase()).not.toBe('backend service');
+      expect(detail.whyHere.en.length).toBeGreaterThan(30);
+      expect(detail.usedBy.en.length).toBeGreaterThan(2);
+    }
   });
 
   it('keeps catalog cards synchronized with the architecture model', () => {
