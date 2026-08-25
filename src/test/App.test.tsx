@@ -22,13 +22,23 @@ describe('portfolio', () => {
     for (const project of engineeringLabProjects) expect(screen.getAllByText(project.name).length).toBeGreaterThan(0);
   });
 
-  it('disables absent URLs without fake links', () => {
+  it('omits actions that do not apply instead of presenting fake upcoming links', () => {
     const project = engineeringLabProjects.find(item => !item.demoUrl);
     expect(project).toBeDefined();
     render(<ProjectCard project={project!} />);
-    expect(screen.getByText(/Live demo · Coming soon/i)).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByRole('link', { name: /Live demo/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Coming soon/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/API docs/i)).not.toBeInTheDocument();
     expect(document.querySelector('a[href="#"]')).not.toBeInTheDocument();
+  });
+
+  it('renders only the real capabilities published by each project', () => {
+    const frontend = engineeringLabProjects.find(item => item.id === 'catalog-web')!;
+    const service = engineeringLabProjects.find(item => item.id === 'identity')!;
+    render(<><ProjectCard project={frontend}/><ProjectCard project={service}/></>);
+    expect(screen.getByRole('link', { name: /Live demo/i })).toHaveAttribute('href', frontend.demoUrl);
+    expect(screen.getByRole('link', { name: /API docs/i })).toHaveAttribute('href', service.docsUrl);
+    expect(screen.getAllByRole('link', { name: /Source code/i })).toHaveLength(2);
   });
 
   it('switches the complete interface to Spanish and persists the locale', () => {

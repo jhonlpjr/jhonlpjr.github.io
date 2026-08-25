@@ -40,7 +40,7 @@ Infrastructure: PostgreSQL, Redis, RabbitMQ, Docker, LocalStack/AWS
 
 The architecture explorer distinguishes Redis's two current application relationships: `BFF → Redis` for opaque server-side browser sessions and token custody, and `Catalog → Redis` for cache-aside. These are separate adapters and key spaces even when they share the same infrastructure runtime.
 
-Project status (`planned`, `in-progress`, `available`, or `live`) and optional source, docs, demo, and architecture URLs are configured in `src/data/engineering-lab.ts`. Missing URLs render as disabled “Coming soon” text, never fake links.
+Project status (`planned`, `in-progress`, `available`, or `live`) and optional source, docs, demo, and architecture URLs are configured in `src/data/engineering-lab.ts`. Cards render only verified capabilities with real URLs: frontends do not show API docs, backend-only services do not show demos, and missing links are omitted rather than presented as fictitious “Coming soon” actions.
 
 ## Environment variables
 
@@ -70,7 +70,7 @@ npm test
 npm run build
 ```
 
-Tests cover the main render/navigation, Engineering Lab data mapping, project status actions, and disabled missing URLs. The UI uses semantic sections, keyboard-visible focus, a skip link, responsive layouts, accessible link/button semantics, and `prefers-reduced-motion` fallbacks.
+Tests cover the main render/navigation, Engineering Lab data mapping, project status, and capability-aware project actions. The UI uses semantic sections, keyboard-visible focus, a skip link, responsive layouts, accessible link/button semantics, and `prefers-reduced-motion` fallbacks.
 
 ## Updating content
 
@@ -89,7 +89,7 @@ In repository settings, choose **GitHub Actions** as the Pages source. No `gh-pa
 ## Troubleshooting
 
 - Blank page or missing assets: confirm the repository is the special root Pages repository and `base` remains `/`.
-- A demo says “Coming soon”: configure its `VITE_*_URL` in the build environment.
+- A deployed demo link is absent: configure its `VITE_*_URL` in the build environment and rebuild the static site.
 - `npm ci` fails: use the committed `package-lock.json` and Node.js 22.
 - A refreshed path returns 404: this site intentionally uses anchor navigation and has no client-side routes.
 
