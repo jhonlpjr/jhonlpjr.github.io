@@ -90,6 +90,7 @@ describe('portfolio', () => {
     fireEvent.mouseEnter(screen.getByRole('button', { name: /Portfolio shell/i }));
     expect(activeEdgeIds()).toEqual(['portfolio-analytics-web','portfolio-catalog-web','portfolio-identity-web']);
     expect(document.querySelectorAll('[data-relation="navigation"]')).toHaveLength(3);
+    expect(activeEdgeLabels()).toEqual(['NAV','NAV','NAV']);
     expect(document.querySelectorAll('.flow-particle')).toHaveLength(0);
   });
 
@@ -224,6 +225,8 @@ describe('portfolio', () => {
     expect(document.querySelector('[data-edge-id="identity-web-bff"]')).toHaveAttribute('data-label', 'REST');
     expect(document.querySelector('[data-edge-id="bff-identity"]')).toHaveAttribute('data-label', 'REST');
     expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-label', 'REST');
+    expect(document.querySelector('[data-edge-id="bff-redis"]')).toHaveAttribute('data-relation', 'session');
+    expect(document.querySelector('[data-edge-id="bff-redis"]')).toHaveAttribute('data-label', 'SESSION');
     expect(document.querySelector('[data-edge-id="orders-inventory"]')).toHaveAttribute('data-label', 'gRPC');
   });
 
@@ -237,6 +240,7 @@ describe('portfolio', () => {
     expect(legend).toHaveTextContent('Event');
     expect(legend).toHaveTextContent('Data');
     expect(legend).toHaveTextContent('Cache');
+    expect(legend).toHaveTextContent('Session');
     expect(legend).toHaveTextContent('Available');
     expect(legend).toHaveTextContent('In progress');
     expect(legend).toHaveTextContent('Planned');
