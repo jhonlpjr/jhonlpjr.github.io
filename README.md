@@ -38,6 +38,8 @@ Orders → Outbox → RabbitMQ → Notifications / Analytics
 Infrastructure: PostgreSQL, Redis, RabbitMQ, Docker, LocalStack/AWS
 ```
 
+The architecture explorer distinguishes Redis's two current application relationships: `BFF → Redis` for opaque server-side browser sessions and token custody, and `Catalog → Redis` for cache-aside. These are separate adapters and key spaces even when they share the same infrastructure runtime.
+
 Project status (`planned`, `in-progress`, `available`, or `live`) and optional source, docs, demo, and architecture URLs are configured in `src/data/engineering-lab.ts`. Missing URLs render as disabled “Coming soon” text, never fake links.
 
 ## Environment variables

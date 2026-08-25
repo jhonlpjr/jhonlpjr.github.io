@@ -64,25 +64,25 @@ describe('portfolio', () => {
   it('highlights only the declared downstream flow from a frontend demo', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-redis','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(5);
   });
 
   it('keeps Catalog Demo hover on the unambiguous default REST context', () => {
     render(<App />);
     fireEvent.mouseEnter(screen.getByRole('button', { name: /Catalog demo/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-redis','catalog-pg','catalog-redis','catalog-web-bff']);
     expect(activeEdgeIds()).not.toContain('catalog-web-bff-graphql');
   });
 
   it('shows the complete frontend flow on hover for Identity and Analytics demos', () => {
     render(<App />);
     fireEvent.mouseEnter(screen.getByRole('button', { name: /Identity demo/i }));
-    expect(activeEdgeIds()).toEqual(['bff-identity','identity-pg','identity-web-bff']);
+    expect(activeEdgeIds()).toEqual(['bff-identity','bff-redis','identity-pg','identity-web-bff']);
 
     fireEvent.mouseLeave(screen.getByRole('button', { name: /Identity demo/i }));
     fireEvent.mouseEnter(screen.getByRole('button', { name: /Analytics web/i }));
-    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-s3','analytics-web-bff','bff-analytics','s3-localstack']);
+    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-s3','analytics-web-bff','bff-analytics','bff-redis','s3-localstack']);
   });
 
   it('uses navigation references to connect the portfolio shell with its demos', () => {
@@ -97,10 +97,10 @@ describe('portfolio', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Catalog demo/i }));
     expect(screen.getByRole('button', { name: /Catalog Explorer Current/i })).toHaveAttribute('aria-pressed', 'true');
-    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-redis','catalog-pg','catalog-redis','catalog-web-bff']);
 
     fireEvent.click(screen.getByRole('button', { name: /Product 360 Planned/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','bff-redis','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
     expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
     expect(screen.getByText(/Unified product view that brings together product details/i)).toBeInTheDocument();
     expect(screen.getByText('Unified product and operational overview')).toBeInTheDocument();
@@ -108,10 +108,10 @@ describe('portfolio', () => {
     expect(document.querySelector('[data-edge-id="bff-inventory"]')).toHaveAttribute('data-relation', 'rest');
     const fanOutPaths = ['bff-catalog','bff-orders','bff-inventory'].map(id => document.querySelector(`[data-edge-id="${id}"] path`)?.getAttribute('d'));
     expect(new Set(fanOutPaths).size).toBe(3);
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(8);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(9);
 
     fireEvent.click(screen.getByRole('button', { name: /Catalog Explorer Current/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-redis','catalog-pg','catalog-redis','catalog-web-bff']);
   });
 
   it('does not create direct Product 360 frontend-to-service edges', () => {
@@ -130,17 +130,17 @@ describe('portfolio', () => {
     const graphql = screen.getByRole('button', { name: /Product 360 Planned/i });
 
     fireEvent.click(graphql);
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
-    expect(activeEdgeLabels()).toEqual(['GRAPHQL','REST','REST','REST','DATA','CACHE','DATA','DATA'].sort());
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(8);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','bff-redis','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
+    expect(activeEdgeLabels()).toEqual(['GRAPHQL','REST','REST','REST','SESSION','DATA','CACHE','DATA','DATA'].sort());
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(9);
 
     fireEvent.click(rest);
-    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-pg','catalog-redis','catalog-web-bff']);
-    expect(activeEdgeLabels()).toEqual(['REST','REST','DATA','CACHE'].sort());
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-redis','catalog-pg','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeLabels()).toEqual(['REST','REST','SESSION','DATA','CACHE'].sort());
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(5);
 
     fireEvent.click(graphql);
-    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
+    expect(activeEdgeIds()).toEqual(['bff-catalog','bff-inventory','bff-orders','bff-redis','catalog-pg','catalog-redis','catalog-web-bff-graphql','inventory-pg','orders-pg']);
     expect(activeEdgeIds()).not.toContain('orders-rabbitmq');
   });
 
@@ -164,7 +164,7 @@ describe('portfolio', () => {
   it('reconstructs infrastructure branches without crossing shared infrastructure', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Redis Cache/i }));
-    expect(activeEdgeIds()).toEqual(['bff-catalog','catalog-redis','catalog-web-bff']);
+    expect(activeEdgeIds()).toEqual(['analytics-web-bff','bff-catalog','bff-redis','catalog-redis','catalog-web-bff','identity-web-bff']);
 
     fireEvent.click(screen.getByRole('button', { name: /PostgreSQL Data/i }));
     expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-web-bff','bff-analytics','bff-catalog','bff-identity','bff-orders','catalog-pg','catalog-web-bff','identity-pg','identity-web-bff','inventory-pg','orders-inventory','orders-pg']);
@@ -189,9 +189,9 @@ describe('portfolio', () => {
   it('keeps the Analytics Web interactive flow separate from RabbitMQ', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Analytics web/i }));
-    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-s3','analytics-web-bff','bff-analytics','s3-localstack']);
+    expect(activeEdgeIds()).toEqual(['analytics-pg','analytics-s3','analytics-web-bff','bff-analytics','bff-redis','s3-localstack']);
     expect(activeEdgeIds()).not.toContain('rabbitmq-analytics');
-    expect(document.querySelectorAll('.flow-particle')).toHaveLength(4);
+    expect(document.querySelectorAll('.flow-particle')).toHaveLength(5);
   });
 
   it('shows notification delivery capabilities without expanding into Analytics', () => {
@@ -257,7 +257,7 @@ describe('portfolio', () => {
 
   it('keeps catalog cards synchronized with the architecture model', () => {
     render(<App />);
-    expect(screen.getAllByText(/NestJS · REST · GraphQL/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/NestJS · Redis · REST · GraphQL/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/PostgreSQL \+ pgvector · Redis · RabbitMQ · LocalStack/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/RabbitMQ · DynamoDB · SES/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/PostgreSQL \+ pgvector · S3 · RabbitMQ/i).length).toBeGreaterThan(0);
@@ -268,7 +268,7 @@ describe('Catalog Demo flow resolver', () => {
   it('resolves Product 360 to its exact bounded nodes and edges', () => {
     const flow = resolveCatalogFlow('product-360');
     expect(flow.nodeIds).toEqual(['catalog-web','bff','catalog','orders','inventory','pg','redis']);
-    expect(flow.edgeIds).toEqual(['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory','catalog-pg','catalog-redis','orders-pg','inventory-pg']);
+    expect(flow.edgeIds).toEqual(['catalog-web-bff-graphql','bff-redis','bff-catalog','bff-orders','bff-inventory','catalog-pg','catalog-redis','orders-pg','inventory-pg']);
     expect(flow.nodeIds).not.toContain('rabbitmq');
     expect(flow.nodeIds).not.toContain('notifications');
     expect(flow.nodeIds).not.toContain('analytics');

@@ -25,12 +25,12 @@ export type ArchitectureFlow = {
 
 export const catalogExplorerFlow: ArchitectureFlow = {
   nodeIds: ['catalog-web','bff','catalog','pg','redis'],
-  edgeIds: ['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'],
+  edgeIds: ['catalog-web-bff','bff-redis','bff-catalog','catalog-pg','catalog-redis'],
 };
 
 export const product360Flow: ArchitectureFlow = {
   nodeIds: ['catalog-web','bff','catalog','orders','inventory','pg','redis'],
-  edgeIds: ['catalog-web-bff-graphql','bff-catalog','bff-orders','bff-inventory','catalog-pg','catalog-redis','orders-pg','inventory-pg'],
+  edgeIds: ['catalog-web-bff-graphql','bff-redis','bff-catalog','bff-orders','bff-inventory','catalog-pg','catalog-redis','orders-pg','inventory-pg'],
 };
 
 export function resolveCatalogFlow(context: CatalogContext): ArchitectureFlow {

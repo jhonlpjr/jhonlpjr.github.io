@@ -48,6 +48,7 @@ const edges: GraphEdge[] = [
   {id:'bff-orders',source:'bff',target:'orders',type:'rest',direction:'forward',label:'REST'},
   {id:'bff-inventory',source:'bff',target:'inventory',type:'rest',direction:'forward',label:'REST'},
   {id:'bff-analytics',source:'bff',target:'analytics',type:'rest',direction:'forward',label:'REST'},
+  {id:'bff-redis',source:'bff',target:'redis',type:'data',direction:'forward',label:'SESSION'},
   {id:'orders-inventory',source:'orders',target:'inventory',type:'grpc',direction:'forward',label:'gRPC'},
   {id:'identity-pg',source:'identity',target:'pg',type:'data',direction:'forward',label:'DATA'},
   {id:'catalog-pg',source:'catalog',target:'pg',type:'data',direction:'forward',label:'DATA'},
@@ -70,10 +71,10 @@ const edges: GraphEdge[] = [
 // Architectural boundaries: these are complete edge lists, never traversal seeds.
 const contextFlows: Record<string, readonly string[]> = {
   portfolio:['portfolio-identity-web','portfolio-catalog-web','portfolio-analytics-web'],
-  'identity-web':['identity-web-bff','bff-identity','identity-pg'],
-  'catalog-web':['catalog-web-bff','bff-catalog','catalog-pg','catalog-redis'],
-  'analytics-web':['analytics-web-bff','bff-analytics','analytics-pg','analytics-s3','s3-localstack'],
-  bff:['identity-web-bff','catalog-web-bff','analytics-web-bff','bff-identity','bff-catalog','bff-orders','bff-inventory','bff-analytics'],
+  'identity-web':['identity-web-bff','bff-redis','bff-identity','identity-pg'],
+  'catalog-web':['catalog-web-bff','bff-redis','bff-catalog','catalog-pg','catalog-redis'],
+  'analytics-web':['analytics-web-bff','bff-redis','bff-analytics','analytics-pg','analytics-s3','s3-localstack'],
+  bff:['identity-web-bff','catalog-web-bff','analytics-web-bff','bff-redis','bff-identity','bff-catalog','bff-orders','bff-inventory','bff-analytics'],
   identity:['bff-identity','identity-pg'],
   catalog:['bff-catalog','catalog-pg','catalog-redis'],
   orders:['bff-orders','orders-pg','orders-inventory','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
@@ -85,7 +86,7 @@ const contextFlows: Record<string, readonly string[]> = {
 
 const reverseContextFlows: Record<string, readonly string[]> = {
   pg:['identity-web-bff','bff-identity','identity-pg','catalog-web-bff','bff-catalog','catalog-pg','bff-orders','orders-pg','orders-inventory','inventory-pg','analytics-web-bff','bff-analytics','analytics-pg'],
-  redis:['catalog-web-bff','bff-catalog','catalog-redis'],
+  redis:['identity-web-bff','catalog-web-bff','analytics-web-bff','bff-redis','bff-catalog','catalog-redis'],
   rabbitmq:['bff-orders','orders-rabbitmq','rabbitmq-notifications','rabbitmq-analytics'],
   docker:['docker-bff','docker-identity','docker-catalog','docker-orders','docker-inventory','docker-notifications','docker-analytics','docker-pg','docker-redis','docker-rabbitmq','docker-localstack','docker-backoffice'],
   localstack:['analytics-s3','s3-localstack','notifications-dynamodb','dynamodb-localstack','notifications-ses','ses-localstack'],
