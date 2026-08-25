@@ -45,9 +45,9 @@ Project status (`planned`, `in-progress`, `available`, or `live`) and optional s
 Copy `.env.example` to `.env.local` for local overrides:
 
 ```dotenv
-VITE_BFF_BASE_URL=
-VITE_IDENTITY_DEMO_URL=
-VITE_CATALOG_DEMO_URL=
+VITE_BFF_BASE_URL=https://api.jhonlpjr-lab.dedyn.io
+VITE_IDENTITY_DEMO_URL=https://identity.jhonlpjr-lab.dedyn.io
+VITE_CATALOG_DEMO_URL=https://catalog.jhonlpjr-lab.dedyn.io
 VITE_ANALYTICS_WEB_URL=
 VITE_GITHUB_URL=https://github.com/jhonlpjr
 VITE_LINKEDIN_URL=https://www.linkedin.com/in/jonathan-reyna-rossel-889195168
